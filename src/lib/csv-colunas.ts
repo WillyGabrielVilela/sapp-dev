@@ -13,6 +13,7 @@ export const COLUNAS_PROCESSO: Coluna<Processo>[] = [
   { titulo: "CPF/CNPJ", valor: (p) => doc(p.documento_autuado) },
   { titulo: "Espécie", valor: (p) => p.especie },
   { titulo: "Bairro", valor: (p) => p.bairro },
+  { titulo: "Origem (CT)", valor: (p) => (p.origem_autuante === "LABOR" ? "LABOR" : p.origem_autuante === "IPEM" ? "Fiscal IPEM" : "") },
   { titulo: "Abertura", valor: (p) => (p.abertura ? dataBR(p.abertura) : "") },
   { titulo: "Setor atual", valor: (p) => SETOR[p.setor_atual] },
   { titulo: "Situação", valor: (p) => SITUACAO[p.situacao] },
@@ -49,5 +50,5 @@ export const COLUNAS_LISTA: Coluna<ItemLista>[] = [
   { titulo: "Saída", valor: (i) => dataBR(i.data_saida) },
   { titulo: "Desfecho", valor: (i) => RESULTADO[i.resultado] },
   { titulo: "Data do desfecho", valor: (i) => (i.data_resultado ? dataBR(i.data_resultado) : "") },
-  { titulo: "Recebedor", valor: (i) => i.recebedor },
+  { titulo: "Código de rastreio", valor: (i) => i.codigo_rastreio },
 ];

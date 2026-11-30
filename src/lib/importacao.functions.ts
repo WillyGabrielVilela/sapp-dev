@@ -147,3 +147,32 @@ export const confirmarArquivoFn = createServerFn({ method: "POST" })
     const { comUsuario } = await import("@/server/db.server");
     return comUsuario(context.sessao.id, async (c) => (await c.query<{ n: number }>("select confirmar_arquivo($1) as n", [data.arquivoId])).rows[0]!.n);
   });
+
+// ---------- origem dos processos CT (Fiscal IPEM × LABOR) ----------
+const ORIGEM = z.enum(["IPEM", "LABOR"]);
+
+export const especiesComOrigemFn = createServerFn({ method: "GET" })
+  .middleware([exigirSessao])
+  .handler(async ({ context }): Promise<string[]> => {
+    const { comUsuario } = await import("@/server/db.server");
+    const { exigirPapel } = await import("@/server/guarda.server");
+    exigirPapel(context.sessao, "cca", "gestao");
+    return comUsuario(context.sessao.id, async (c) => (await c.query<{ e: string[] }>("select _especies_com_origem() as e")).rows[0]!.e);
+  });
+
+export const classificarOrigemItemFn = createServerFn({ method: "POST" })
+  .middleware([exigirSessao])
+  .inputValidator(z.object({ id: z.string().uuid(), origem: ORIGEM }))
+  .handler(async ({ context, data }) => {
+    const { comUsuario } = await import("@/server/db.server");
+    await comUsuario(context.sessao.id, (c) => c.query("select classificar_origem_item($1, $2)", [data.id, data.origem]));
+    return { ok: true as const };
+  });
+
+export const classificarOrigemArquivoFn = createServerFn({ method: "POST" })
+  .middleware([exigirSessao])
+  .inputValidator(z.object({ arquivoId: z.string().uuid(), origem: ORIGEM }))
+  .handler(async ({ context, data }): Promise<number> => {
+    const { comUsuario } = await import("@/server/db.server");
+    return comUsuario(context.sessao.id, async (c) => (await c.query<{ n: number }>("select classificar_origem_arquivo($1, $2) as n", [data.arquivoId, data.origem])).rows[0]!.n);
+  });

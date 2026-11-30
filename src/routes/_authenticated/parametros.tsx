@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/parametros")({
 });
 
 const ROTULOS: Record<string, { rotulo: string; dica: string }> = {
+  especies_com_origem: { rotulo: "Espécies com origem a classificar (CCA)", dica: "Códigos separados por vírgula. O CCA classifica cada processo dessas espécies como Fiscal IPEM (segue ao CPMA) ou LABOR (direto ao Jurídico). Padrão: CT." },
   desconto_vista_percentual: { rotulo: "Desconto à vista (%)", dica: "Número inteiro de 0 a 90. Padrão: 30." },
   gru_codigo_recolhimento: { rotulo: "Código de recolhimento da GRU", dica: "Impresso no espelho da GRU." },
   gru_unidade_gestora: { rotulo: "Unidade gestora (UG)", dica: "Impressa no espelho da GRU." },
@@ -36,7 +37,7 @@ function Parametros() {
   if (!sessao.tem("admin")) return <SemPermissao />;
   return (
     <>
-      <Cabecalho titulo="Parâmetros" sub="GRU e desconto à vista" />
+      <Cabecalho titulo="Parâmetros" sub="Origem dos processos, GRU e desconto à vista" />
       <div className="max-w-2xl space-y-4">
         {data.map((p) => (
           <div key={p.chave} className="rounded-lg border bg-card p-4">

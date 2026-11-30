@@ -5,7 +5,7 @@ import type { Gru, ItemLista, ListaSaida, ListaSaidaResumo, Parametro, Processo 
 
 const ID = z.string().uuid();
 const DATA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const CANAL = z.enum(["correios", "whatsapp", "doe", "em_maos"]);
+const CANAL = z.enum(["correios", "veiculo_ipem"]); // as demais não são mais aceitas em novas listas
 const DADOS = {
   numeroAi: z.string().max(20),
   documento: z.string().max(30),
@@ -41,14 +41,15 @@ export const atualizarDadosFn = createServerFn({ method: "POST" })
 export const criarListaFn = createServerFn({ method: "POST" })
   .middleware([exigirSessao])
   .inputValidator(z.object({ processoIds: z.array(ID).min(1).max(500), canal: CANAL, data: DATA, titulo: z.string().max(200) }))
-  .handler(async ({ context, data }): Promise<string> => {
+  .handler(async ({ context, data }): Promise<string[]> => {
     const { comUsuario } = await import("@/server/db.server");
+    // Correios: uma lista por espécie. Veículo IPEM: uma lista única.
     return comUsuario(context.sessao.id, async (c) =>
       (
-        await c.query<{ id: string }>("select criar_lista_saida($1::uuid[], $2::canal_notificacao, $3::date, $4) as id", [
+        await c.query<{ ids: string[] }>("select criar_listas_saida($1::uuid[], $2::canal_notificacao, $3::date, $4) as ids", [
           data.processoIds, data.canal, data.data, data.titulo,
         ])
-      ).rows[0]!.id,
+      ).rows[0]!.ids,
     );
   });
 
@@ -98,15 +99,14 @@ export const registrarResultadoFn = createServerFn({ method: "POST" })
       notificacaoId: ID,
       resultado: z.enum(["entregue", "devolvido", "recusado", "mudou_se"]),
       data: DATA,
-      recebedor: z.string().max(200),
       obs: z.string().max(2000),
     }),
   )
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select registrar_resultado_notificacao($1, $2::resultado_notificacao, $3::date, $4, $5)", [
-        data.notificacaoId, data.resultado, data.data, data.recebedor, data.obs,
+      c.query("select registrar_resultado_notificacao($1, $2::resultado_notificacao, $3::date, $4)", [
+        data.notificacaoId, data.resultado, data.data, data.obs,
       ]),
     );
     return { ok: true as const };
@@ -204,4 +204,25 @@ export const anteciparGruFn = createServerFn({ method: "POST" })
     exigirPapel(context.sessao, "advogado");
     await anteciparGru(context.sessao.id, data.processoId, 15);
     return { ok: true as const };
+  });
+
+// ---------- código de rastreio dos Correios ----------
+export const registrarCodigoRastreioFn = createServerFn({ method: "POST" })
+  .middleware([exigirSessao])
+  .inputValidator(z.object({ notificacaoId: ID, codigo: z.string().max(30) }))
+  .handler(async ({ context, data }) => {
+    const { comUsuario } = await import("@/server/db.server");
+    await comUsuario(context.sessao.id, (c) => c.query("select registrar_codigo_rastreio($1, $2)", [data.notificacaoId, data.codigo]));
+    return { ok: true as const };
+  });
+
+/** Colar vários de uma vez: uma linha por "nº do processo;código". Cada linha é conferida individualmente. */
+export const registrarCodigosLoteFn = createServerFn({ method: "POST" })
+  .middleware([exigirSessao])
+  .inputValidator(z.object({ listaId: ID, linhas: z.array(z.object({ numero: z.string().max(40), codigo: z.string().max(30) })).min(1).max(1000) }))
+  .handler(async ({ context, data }): Promise<import("@/lib/tipos").ResultadoLote> => {
+    const { exigirPapel } = await import("@/server/guarda.server");
+    const { registrarCodigosEmLote } = await import("@/server/lote.server");
+    exigirPapel(context.sessao, "juridico");
+    return registrarCodigosEmLote(context.sessao.id, data.listaId, data.linhas);
   });

@@ -25,3 +25,7 @@
 ## Segregação e exportação
 - [x] Áreas separadas (Jurídico administrativo / advogados / homologação), menu agrupado, assinatura do Presidente registrada pelos homologadores, CSV nas filas.
 - [ ] Validar com o IPEM-PE a divisão de perfis (GRU e classificação com os advogados).
+
+## Operação
+- [x] Origem CT (Fiscal IPEM × LABOR), listas só Correios/Veículo IPEM (Correios por espécie), botão de criar lista na fila, sem "quem recebeu", código de rastreio.
+- [ ] Consulta automática do rastreamento dos Correios (hoje só registro do código).

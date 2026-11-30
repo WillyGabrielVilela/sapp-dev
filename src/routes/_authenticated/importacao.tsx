@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, Download, FileUp } from "lucide-react";
-import { confirmarArquivoFn, corrigirItemFn, descartarItemFn, enviarArquivoFn, informarTotalFn, listarArquivosFn, listarItensFn } from "@/lib/importacao.functions";
+import { classificarOrigemArquivoFn, classificarOrigemItemFn, confirmarArquivoFn, corrigirItemFn, especiesComOrigemFn, descartarItemFn, enviarArquivoFn, informarTotalFn, listarArquivosFn, listarItensFn } from "@/lib/importacao.functions";
 import { useSessao } from "@/lib/auth";
 import { Cabecalho, SemPermissao } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -134,6 +134,20 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
     queryFn: () => listarItensFn({ data: { arquivoId: arquivo.id } }),
   });
 
+  const { data: especiesOrigem = [] } = useQuery({ queryKey: ["especies-origem"], queryFn: () => especiesComOrigemFn() });
+  const classificarItem = useMutation({
+    mutationFn: ({ id, origem }: { id: string; origem: "IPEM" | "LABOR" }) => classificarOrigemItemFn({ data: { id, origem } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["itens", arquivo.id] }),
+    onError: (e) => toast.error(erroMsg(e)),
+  });
+  const classificarTodos = useMutation({
+    mutationFn: (origem: "IPEM" | "LABOR") => classificarOrigemArquivoFn({ data: { arquivoId: arquivo.id, origem } }),
+    onSuccess: async (n, origem) => {
+      await qc.invalidateQueries({ queryKey: ["itens", arquivo.id] });
+      toast.success(`${n} processo(s) marcado(s) como ${origem === "LABOR" ? "LABOR" : "Fiscal IPEM"}`);
+    },
+    onError: (e) => toast.error(erroMsg(e)),
+  });
   const salvar = useMutation({
     mutationFn: async ({ id, campo, antigo, novo }: { id: string; campo: "especie" | "numero" | "abertura" | "proprietario"; antigo: string | null; novo: string }) => {
       if ((novo.trim() || null) === antigo) return;
@@ -169,7 +183,7 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
     },
     onSuccess: (n) => {
        setConferenciaAberta(false);
-      toast.success(`${n} processos cadastrados e encaminhados ao CPMA`);
+      toast.success(`${n} processos cadastrados e encaminhados (ao CPMA, ou direto ao Jurídico quando a origem é LABOR)`);
       qc.invalidateQueries();
     },
     onError: (e) => toast.error(erroMsg(e)),
@@ -180,7 +194,9 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
   const total = itens.length;
   const reconciliarTotal = arquivo.total_rodape === null || arquivo.total_rodape !== total;
    const { totalOk, pendentes, contagem, invalidos, bloqueado, podeIniciar } = avaliarTriagem(itens, arquivo.total_rodape);
-   const ocupado = carregandoItens || !!erroItens || salvar.isPending || descartar.isPending || informarTotal.isPending || confirmar.isPending;
+   const exigeOrigem = (esp: string | null) => !!esp && especiesOrigem.includes(esp.toUpperCase());
+   const semOrigem = itens.filter((i) => i.situacao === "pendente" && exigeOrigem(i.especie) && !i.origem_autuante);
+   const ocupado = carregandoItens || !!erroItens || salvar.isPending || descartar.isPending || informarTotal.isPending || confirmar.isPending || classificarItem.isPending || classificarTodos.isPending;
 
   return (
     <div className="min-w-0 space-y-4">
@@ -189,11 +205,14 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
         <div><span className="text-muted-foreground">Lidas:</span> <strong>{total}</strong></div>
         <div><span className="text-muted-foreground">Pendentes:</span> <strong>{pendentes.length}</strong></div>
         <div><span className="text-muted-foreground">Com erro:</span> <strong className={invalidos.length ? "text-destructive" : ""}>{invalidos.length}</strong></div>
+        {editavel && especiesOrigem.length > 0 && (
+          <div><span className="text-muted-foreground">Sem origem ({especiesOrigem.join(", ")}):</span> <strong className={semOrigem.length ? "text-destructive" : ""}>{semOrigem.length}</strong></div>
+        )}
         {editavel && (
           <>
           {reconciliarTotal && <Button variant="outline" disabled={ocupado || total === 0} onClick={() => { setTotalInformado(""); setConferenciaAberta(true); }}>Conferir total do PDF</Button>}
-           <Button className="ml-auto whitespace-normal text-left" disabled={!podeIniciar || ocupado} onClick={() => setConferenciaAberta(true)}>
-            Confirmar cadastro e encaminhar ao CPMA
+           <Button className="ml-auto whitespace-normal text-left" disabled={!podeIniciar || ocupado || semOrigem.length > 0} onClick={() => setConferenciaAberta(true)}>
+            Confirmar cadastro e encaminhar
           </Button>
           </>
         )}
@@ -246,6 +265,16 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
            )}
          </AlertDialogContent>
        </AlertDialog>
+      {editavel && semOrigem.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning bg-warning/40 p-3 text-sm text-warning-foreground">
+          <span>
+            {semOrigem.length} processo(s) de espécie {especiesOrigem.join(", ")} sem origem. Classifique cada um (coluna Origem) ou marque todos de uma vez:
+            <strong> Fiscal IPEM</strong> segue ao CPMA; <strong>LABOR</strong> vai direto ao Jurídico.
+          </span>
+          <Button size="sm" variant="outline" disabled={ocupado} onClick={() => classificarTodos.mutate("IPEM")}>Todos: Fiscal IPEM</Button>
+          <Button size="sm" variant="outline" disabled={ocupado} onClick={() => classificarTodos.mutate("LABOR")}>Todos: LABOR</Button>
+        </div>
+      )}
       {editavel && bloqueado && (
         <div className="rounded-lg border bg-card p-3 text-sm">
           <strong>Por que não dá para confirmar:</strong>{" "}
@@ -270,7 +299,7 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-2 py-2">Pág/Lin</th><th className="px-2 py-2">Esp.</th><th className="px-2 py-2">Processo</th>
+                <th className="px-2 py-2">Pág/Lin</th><th className="px-2 py-2">Esp.</th>{especiesOrigem.length > 0 && <th className="px-2 py-2">Origem</th>}<th className="px-2 py-2">Processo</th>
                 <th className="px-2 py-2">Abertura</th><th className="px-2 py-2">Proprietário</th><th className="px-2 py-2">Alertas</th><th />
               </tr>
             </thead>
@@ -292,6 +321,21 @@ function Triagem({ arquivo, usuarioId }: { arquivo: Arquivo; usuarioId: string }
                   <tr key={i.id} className={`border-t ${i.situacao === "descartado" ? "opacity-40" : ""}`}>
                     <td className="px-2 py-1 text-xs text-muted-foreground">{i.pagina}/{i.linha}</td>
                     <td className="w-16 px-2 py-1">{cel("especie")}</td>
+                    {especiesOrigem.length > 0 && (
+                      <td className="w-32 px-2 py-1">
+                        {exigeOrigem(i.especie) ? (
+                          ed ? (
+                            <select aria-label={`Origem do processo ${i.numero ?? ""}`} disabled={ocupado} value={i.origem_autuante ?? ""}
+                              className={`h-7 w-full rounded border bg-background px-1 text-xs ${i.origem_autuante ? "" : "border-destructive text-destructive"}`}
+                              onChange={(e) => e.target.value && classificarItem.mutate({ id: i.id, origem: e.target.value as "IPEM" | "LABOR" })}>
+                              <option value="">Classificar…</option>
+                              <option value="IPEM">Fiscal IPEM</option>
+                              <option value="LABOR">LABOR</option>
+                            </select>
+                          ) : <span className="text-xs">{i.origem_autuante === "LABOR" ? "LABOR" : i.origem_autuante === "IPEM" ? "Fiscal IPEM" : "—"}</span>
+                        ) : <span className="text-xs text-muted-foreground">—</span>}
+                      </td>
+                    )}
                     <td className="w-56 px-2 py-1">{cel("numero", "text", `num-processo ${erroNum ? "text-destructive" : ""}`)}</td>
                     <td className="w-36 px-2 py-1">{cel("abertura", "date", !i.abertura ? "text-destructive" : "")}</td>
                     <td className="px-2 py-1">{cel("proprietario")}</td>

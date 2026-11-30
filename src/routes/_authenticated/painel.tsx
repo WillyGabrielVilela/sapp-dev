@@ -44,6 +44,7 @@ function Painel() {
     add("CCA · Devolvidos a receber", (p) => p.setor_destino === "CCA");
     add("CCA · Em correção", (p) => p.setor_atual === "CCA" && !p.setor_destino && p.situacao === "em_correcao_cca");
     add("CCA · Enviados, aguardando o CPMA receber", (p) => p.setor_atual === "CCA" && p.setor_destino === "CPMA");
+    add("CCA · LABOR enviados direto ao Jurídico, aguardando o recebimento", (p) => p.setor_atual === "CCA" && p.setor_destino === "JURIDICO");
   }
   if (sessao.tem("cpma")) {
     add("CPMA · A receber", (p) => p.setor_destino === "CPMA");

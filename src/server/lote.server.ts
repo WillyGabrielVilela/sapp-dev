@@ -31,3 +31,28 @@ export async function executarLote(
     return { feitos, falhas };
   });
 }
+
+/** Registra códigos de rastreio de uma lista dos Correios; cada linha ("processo;código") roda num SAVEPOINT. */
+export async function registrarCodigosEmLote(usuarioId: string, listaId: string, linhas: { numero: string; codigo: string }[]): Promise<ResultadoLote> {
+  return comUsuario(usuarioId, async (c) => {
+    let feitos = 0;
+    const falhas: ResultadoLote["falhas"] = [];
+    for (const [i, l] of linhas.entries()) {
+      await c.query(`savepoint cod_${i}`);
+      try {
+        const { rows } = await c.query<{ id: string }>(
+          "select n.id from notificacoes n join processos p on p.id = n.processo_id where n.lista_id = $1 and p.numero = $2",
+          [listaId, l.numero.trim()],
+        );
+        if (!rows[0]) throw new Error("Processo não está nesta lista");
+        await c.query("select registrar_codigo_rastreio($1, $2)", [rows[0].id, l.codigo]);
+        await c.query(`release savepoint cod_${i}`);
+        feitos++;
+      } catch (e) {
+        await c.query(`rollback to savepoint cod_${i}`);
+        falhas.push({ numero: l.numero.trim() || `linha ${i + 1}`, motivo: traduzirErroBanco(e).message });
+      }
+    }
+    return { feitos, falhas };
+  });
+}

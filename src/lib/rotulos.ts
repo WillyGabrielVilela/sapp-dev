@@ -75,6 +75,7 @@ export const EVENTO: Record<string, string> = {
 
 export const CANAL: Record<CanalNotificacao, string> = {
   correios: "Correios",
+  veiculo_ipem: "Veículo IPEM",
   whatsapp: "WhatsApp institucional",
   doe: "Diário Oficial (DOE)",
   em_maos: "Entrega em mãos",
@@ -140,3 +141,6 @@ export function sgiEsperado(situacao: Situacao): string {
       return "A definir com o Inmetro (pós-julgamento)";
   }
 }
+
+/** Canais disponíveis para NOVAS listas de saída (os demais existem só no histórico). */
+export const CANAIS_ATIVOS: CanalNotificacao[] = ["correios", "veiculo_ipem"];

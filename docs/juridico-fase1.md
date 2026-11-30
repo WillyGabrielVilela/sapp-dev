@@ -100,3 +100,12 @@ Atenção ao atualizar: quem hoje faz GRU/classificação com o perfil `juridico
 
 ## Exportação CSV
 Botão **CSV** em cada fila/tabela (painel, CPMA, Jurídico administrativo, advogados, homologação, classificação das GRUs, dívida ativa e cada lista de saída). Exporta as linhas exibidas (respeita a busca), com ";" , BOM e vírgula decimal (abre direto no Excel). Textos que começam com `= + - @` são neutralizados contra injeção de fórmulas.
+
+---
+
+# Ajustes de operação (migração 0011)
+
+- **Origem dos processos CT (CCA).** Na triagem do JR5260, cada processo de espécie **CT** é classificado como **Fiscal IPEM** (segue ao CPMA, como os demais) ou **LABOR** (vai **direto ao Jurídico**, sem passar pelo CPMA: nasce "aguardando Jurídico" e o Jurídico administrativo o recebe). Há marcação em massa ("Todos: Fiscal IPEM / LABOR") e a confirmação do arquivo é bloqueada enquanto houver CT sem origem. As espécies que exigem essa classificação são o parâmetro `especies_com_origem` (padrão `CT`; administrador, em *Parâmetros*).
+- **Listas de saída:** só **Correios** e **Veículo IPEM** (os demais canais existem apenas no histórico). Lista dos **Correios é separada por espécie**: ao criar com vários processos, o sistema cria **uma lista por espécie**. Veículo IPEM: lista única. A criação agora é um botão ao lado do título da fila "A notificar" (sem seleção, usa todos os processos exibidos).
+- **Desfecho da entrega** não pede mais "quem recebeu" (campo removido; o valor antigo continua no histórico de listas anteriores).
+- **Código de rastreio dos Correios:** por notificação nas listas dos Correios, formato `AB123456789BR` (2 letras, 9 números, 2 letras), único no sistema; registro individual ou colando várias linhas `processo;código` (pareamento pelo número completo do processo, nunca pela ordem); correções ficam no histórico. A tela mostra cópia do código e atalho para o site de rastreamento dos Correios. Hoje o SAPP só **guarda** o código: não consulta a situação da encomenda.

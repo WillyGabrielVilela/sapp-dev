@@ -53,7 +53,8 @@ export type TipoEvento =
   | "RECURSO_REGISTRADO"
   | "CLASSIFICADO_NAO_PAGO";
 
-export type CanalNotificacao = "correios" | "whatsapp" | "doe" | "em_maos";
+export type CanalNotificacao = "correios" | "veiculo_ipem" | "whatsapp" | "doe" | "em_maos"; // novas listas: só correios e veiculo_ipem
+export type OrigemAutuante = "IPEM" | "LABOR";
 export type ResultadoNotificacao = "pendente" | "entregue" | "devolvido" | "recusado" | "mudou_se";
 
 export type Processo = {
@@ -83,6 +84,7 @@ export type Processo = {
   ciencia_em: string | null;
   vencimento_defesa: string | null;
   defesa_em: string | null;
+  origem_autuante: OrigemAutuante | null; // só nas espécies que exigem classificação (padrão: CT)
 };
 
 export type Evento = {
@@ -133,6 +135,7 @@ export type ItemImportado = {
   abertura_texto: string | null;
   proprietario: string | null;
   alertas: string[];
+  origem_autuante: OrigemAutuante | null;
   situacao: string;
   processo_id: string | null;
   created_at: string;
@@ -152,6 +155,7 @@ export type Notificacao = {
   criada_em: string;
   resultado_por: string | null;
   resultado_em: string | null;
+  codigo_rastreio: string | null; // Correios
 };
 
 export type ListaSaida = {
@@ -160,6 +164,7 @@ export type ListaSaida = {
   numero_dia: number;
   canal: CanalNotificacao;
   titulo: string | null;
+  especie: string | null; // listas dos Correios são separadas por espécie
   criada_por: string;
   criada_em: string;
 };

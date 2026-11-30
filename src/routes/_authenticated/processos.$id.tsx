@@ -102,6 +102,7 @@ function DetalheProcesso() {
               ["Setor autuante (lavrou o AI)", p.setor_autuante ? SETOR_TECNICO[p.setor_autuante] : "A informar pelo CPMA"],
               ["Fiscal do Termo de Ocorrência", fiscal ? `${fiscal.nome} (${fiscal.matricula})` : "A informar pelo CPMA"],
               ["Espécie", p.especie ?? "—"],
+              ...(p.origem_autuante ? [["Origem", p.origem_autuante === "LABOR" ? "LABOR (seguiu direto ao Jurídico)" : "Fiscal IPEM"]] : []),
               ["Abertura", dataBR(p.abertura)],
               ["Proprietário", p.proprietario ?? "—"],
               ["Digitalização", p.digitalizado_em ? `${dataBR(p.digitalizado_em, true)} por ${perfis?.get(p.digitalizado_por ?? "") ?? "—"}` : "Não registrada"],
@@ -148,7 +149,7 @@ function DetalheProcesso() {
                 {notificacoes.map((n) => (
                   <li key={n.id}>
                     <Link to="/listas-saida/$id" params={{ id: n.lista_id }} className="text-primary hover:underline">{dataBR(n.data_saida)} · {CANAL[n.canal]}</Link>
-                    {" — "}{RESULTADO[n.resultado]}{n.data_resultado ? ` em ${dataBR(n.data_resultado)}` : ""}{n.recebedor ? ` (${n.recebedor})` : ""}
+                    {" — "}{RESULTADO[n.resultado]}{n.data_resultado ? ` em ${dataBR(n.data_resultado)}` : ""}{n.codigo_rastreio ? ` · rastreio ${n.codigo_rastreio}` : ""}
                   </li>
                 ))}
               </ul>

@@ -62,6 +62,10 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     for (let i = 1; i <= 3; i++)
       await sql(u["cca"], "insert into itens_importados (arquivo_id, pagina, linha, especie, numero, abertura, proprietario) values ($1,1,$2,'CT',$3,'2026-09-01',$4)", [arq!.id, i, num(i), `Empresa ${i} Ltda`]);
     await falha(u["cpma"], "select confirmar_arquivo($1)", [arq!.id], /Permissão negada/);
+    await falha(u["cca"], "select confirmar_arquivo($1)", [arq!.id], /Classifique a origem/); // espécie CT exige origem
+    await falha(u["cpma"], "select classificar_origem_arquivo($1,'IPEM')", [arq!.id], /Permissão negada/);
+    await falha(u["cca"], "select classificar_origem_arquivo($1,'OUTRA')", [arq!.id], /Origem inválida/);
+    expect((await sql<{ n: number }>(u["cca"], "select classificar_origem_arquivo($1,'IPEM') as n", [arq!.id]))[0]!.n).toBe(3);
     const [r] = await sql<{ n: number }>(u["cca"], "select confirmar_arquivo($1) as n", [arq!.id]);
     expect(r!.n).toBe(3);
     ids.push(...(await sql<{ id: string }>(u["cca"], "select id from processos order by numero")).map((x) => x.id));
@@ -102,8 +106,10 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
   it("lista de saída: só protocolados entram, numeração por dia e sem repetição", async () => {
     const [p1, p2, p3] = ids as [string, string, string];
     await falha(u["jur"], "select criar_lista_saida($1::uuid[],'correios',current_date + 1)", [[p1]], /futura/);
+    await falha(u["jur"], "select criar_lista_saida($1::uuid[],'whatsapp',hoje())", [[p1]], /apenas Correios ou Veículo IPEM/);
+    await falha(u["jur"], "select criar_lista_saida($1::uuid[],'em_maos',hoje())", [[p1]], /apenas Correios ou Veículo IPEM/);
     await falha(u["jur"], "select criar_lista_saida($1::uuid[],'correios',(now() at time zone 'America/Recife')::date)", [[p1, p1]], /repetidos/);
-    const [l] = await sql<{ id: string }>(u["jur"], "select criar_lista_saida($1::uuid[],'em_maos',hoje(),'Pina') as id", [[p1, p2]]);
+    const [l] = await sql<{ id: string }>(u["jur"], "select criar_lista_saida($1::uuid[],'veiculo_ipem',hoje(),'Pina') as id", [[p1, p2]]);
     lista = l!.id;
     const [l2] = await sql<{ id: string }>(u["jur"], "select criar_lista_saida($1::uuid[],'correios',hoje()) as id", [[p3]]);
     const nums = await sql<{ numero_dia: number }>(u["jur"], "select numero_dia from listas_saida order by criada_em");
@@ -112,27 +118,26 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     await falha(u["jur"], "select criar_lista_saida($1::uuid[],'correios',hoje())", [[p1]], /não está apto/); // já notificado: não reenvia
   });
 
-  it("desfecho: entrega exige recebedor; entregue inicia prazo de 10 dias; devolvido libera reenvio", async () => {
+  it("desfecho: entregue inicia prazo de 10 dias; devolvido libera reenvio", async () => {
     const [p1, p2, p3] = ids as [string, string, string];
     const nots = await sql<{ id: string; processo_id: string }>(u["jur"], "select id, processo_id from notificacoes");
     const de = (p: string) => nots.find((n) => n.processo_id === p)!.id;
-    await falha(u["cpma"], "select registrar_resultado_notificacao($1,'entregue',hoje(),'Fulano')", [de(p1)], /Permissão negada/);
-    await falha(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje(),'')", [de(p1)], /quem recebeu/);
-    await falha(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje() + 1,'Fulano')", [de(p1)], /futura/);
-    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje(),'Maria Gerente')", [de(p1)]);
-    await falha(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje(),'Maria Gerente')", [de(p1)], /já foi registrado/);
+    await falha(u["cpma"], "select registrar_resultado_notificacao($1,'entregue',hoje())", [de(p1)], /Permissão negada/);
+    await falha(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje() + 1)", [de(p1)], /futura/);
+    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje())", [de(p1)]);
+    await falha(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje())", [de(p1)], /já foi registrado/);
     const [a] = await sql<{ situacao: string; ciencia_em: string; vencimento_defesa: string; ok: boolean }>(u["jur"],
       "select situacao, ciencia_em, vencimento_defesa, vencimento_defesa = prazo_defesa(ciencia_em) as ok from processos where id = $1", [p1]);
     expect(a!.situacao).toBe("aguardando_defesa");
     expect(a!.ok).toBe(true);
     // devolvido (D): fica frustrado e pode entrar em nova lista
-    await sql(u["jur"], "select registrar_resultado_notificacao($1,'devolvido',hoje(),null,'Endereço não localizado')", [de(p2)]);
+    await sql(u["jur"], "select registrar_resultado_notificacao($1,'devolvido',hoje(),'Endereço não localizado')", [de(p2)]);
     const [b] = await sql<{ situacao: string }>(u["jur"], "select situacao from processos where id = $1", [p2]);
     expect(b!.situacao).toBe("notificacao_frustrada");
-    await sql(u["jur"], "select criar_lista_saida($1::uuid[],'doe',hoje())", [[p2]]);
-    // DOE dispensa recebedor
+    await sql(u["jur"], "select criar_lista_saida($1::uuid[],'correios',hoje())", [[p2]]);
+    // o desfecho não pede mais "quem recebeu"
     const [n2] = await sql<{ id: string }>(u["jur"], "select id from notificacoes where processo_id = $1 and resultado = 'pendente'", [p2]);
-    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje(),null)", [n2!.id]);
+    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje())", [n2!.id]);
     expect(p3).toBeTruthy();
   });
 
@@ -160,7 +165,7 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
   it("defesa no mesmo dia da ciência é aceita; data futura não", async () => {
     const [, , p3] = ids as [string, string, string];
     const [n] = await sql<{ id: string }>(u["jur"], "select id from notificacoes where processo_id = $1 and resultado = 'pendente'", [p3]);
-    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje(),'Fulano de Tal')", [n!.id]);
+    await sql(u["jur"], "select registrar_resultado_notificacao($1,'entregue',hoje())", [n!.id]);
     await falha(u["jur"], "select registrar_defesa($1, hoje() + 1)", [p3], /futura/);
     await sql(u["jur"], "select registrar_defesa($1, hoje())", [p3]);
     const [s] = await sql<{ situacao: string }>(u["jur"], "select situacao from processos where id = $1", [p3]);
@@ -400,6 +405,65 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     for (const quem of ["jur", "adv", "hom"] as const) await sql(u[quem], "select adicionar_observacao($1, 'nota de acompanhamento')", [p2]);
     await falha(u["cpma"], "select adicionar_observacao($1, 'não deveria')", [p2], /Só o setor atual/);
     await falha(u["pres"], "select adicionar_observacao($1, 'não deveria')", [p2], /Só o setor atual/);
+  });
+
+  it("CCA classifica a origem dos CT: Fiscal IPEM vai ao CPMA; LABOR vai direto ao Jurídico", async () => {
+    const [arq] = await sql<{ id: string }>(u["cca"],
+      `insert into arquivos_originais (nome, sha256, caminho, total_rodape, total_lido, enviado_por)
+       values ('labor.pdf', repeat('b',64), repeat('b',64)||'.pdf', 3, 3, $1) returning id`, [u["cca"]]);
+    const itens: string[] = [];
+    for (const [i, esp] of (["CT", "CT", "BO"] as const).entries()) {
+      const [r] = await sql<{ id: string }>(u["cca"], "insert into itens_importados (arquivo_id, pagina, linha, especie, numero, abertura, proprietario) values ($1,1,$2,$3,$4,'2026-09-01','Empresa') returning id", [arq!.id, i + 1, esp, num(700 + i)]);
+      itens.push(r!.id);
+    }
+    await falha(u["cca"], "select confirmar_arquivo($1)", [arq!.id], /Classifique a origem/);
+    await falha(u["cca"], "select classificar_origem_item($1,'LABOR')", [itens[2]!], /só se classifica/); // BO não tem origem
+    await falha(u["cpma"], "select classificar_origem_item($1,'LABOR')", [itens[0]!], /Permissão negada/);
+    await sql(u["cca"], "select classificar_origem_item($1,'LABOR')", [itens[0]!]);
+    expect((await sql<{ n: number }>(u["cca"], "select classificar_origem_arquivo($1,'IPEM') as n", [arq!.id]))[0]!.n).toBe(1); // só o CT que faltava
+    expect((await sql<{ n: number }>(u["cca"], "select confirmar_arquivo($1) as n", [arq!.id]))[0]!.n).toBe(3);
+    const ps = await sql<{ numero: string; origem_autuante: string | null; setor_destino: string; situacao: string; id: string }>(null, "select id, numero, origem_autuante, setor_destino, situacao from processos where numero = any($1::text[]) order by numero", [[num(700), num(701), num(702)]]);
+    expect(ps.map((x) => [x.origem_autuante, x.setor_destino, x.situacao])).toEqual([
+      ["LABOR", "JURIDICO", "aguardando_juridico"],
+      ["IPEM", "CPMA", "aguardando_cpma"],
+      [null, "CPMA", "aguardando_cpma"],
+    ]);
+    const [ev] = await sql<{ observacao: string }>(null, "select observacao from eventos where processo_id = $1 and tipo = 'ENCAMINHADO'", [ps[0]!.id]);
+    expect(ev!.observacao).toMatch(/direto ao Jurídico/);
+    await falha(u["cpma"], "select receber_processo($1)", [ps[0]!.id], /Permissão negada/); // LABOR não passa pelo CPMA
+    await sql(u["jur"], "select receber_processo($1)", [ps[0]!.id]);
+    expect((await sql<{ situacao: string }>(null, "select situacao from processos where id = $1", [ps[0]!.id]))[0]!.situacao).toBe("recebido_juridico");
+    // espécies que exigem origem são configuráveis
+    await falha(u["adv"], "select definir_parametro('especies_com_origem','CT,BO')", [], /Permissão negada/);
+    await falha(u["admin"], "select definir_parametro('especies_com_origem','CT; BO')", [], /separados por vírgula/);
+  });
+
+  it("listas: Correios separa por espécie; Veículo IPEM mistura; código de rastreio dos Correios", async () => {
+    const mk = async (n: number, esp: string) => (await sql<{ id: string }>(null, "insert into processos (numero, especie, setor_atual, situacao) values ($1,$2,'JURIDICO','protocolado_juridico') returning id", [num(800 + n), esp]))[0]!.id;
+    const [a, b, c, d] = [await mk(1, "CT"), await mk(2, "BO"), await mk(3, "CT"), await mk(4, "BO")];
+    await falha(u["adv"], "select criar_listas_saida($1::uuid[],'correios',hoje())", [[a, b]], /Permissão negada/);
+    await falha(u["jur"], "select criar_lista_saida($1::uuid[],'correios',hoje())", [[a, b]], /separadas por espécie/);
+    const [r] = await sql<{ ids: string[] }>(u["jur"], "select criar_listas_saida($1::uuid[],'correios',hoje(),'Rota 1') as ids", [[a, b, c]]);
+    expect(r!.ids).toHaveLength(2); // uma lista por espécie (BO e CT)
+    const listas = await sql<{ especie: string; canal: string; n: number }>(null, "select l.especie, l.canal::text, count(n.id)::int as n from listas_saida l join notificacoes n on n.lista_id = l.id where l.id = any($1::uuid[]) group by l.id order by l.especie", [r!.ids]);
+    expect(listas).toEqual([{ especie: "BO", canal: "correios", n: 1 }, { especie: "CT", canal: "correios", n: 2 }]);
+    const [v] = await sql<{ ids: string[] }>(u["jur"], "select criar_listas_saida($1::uuid[],'veiculo_ipem',hoje()) as ids", [[d]]);
+    expect(v!.ids).toHaveLength(1);
+
+    // código de rastreio: só Correios, formato válido, único, alteração deixa rastro
+    const [nc] = await sql<{ id: string; processo_id: string }>(null, "select n.id, n.processo_id from notificacoes n where n.processo_id = $1", [a]);
+    const [nv] = await sql<{ id: string }>(null, "select id from notificacoes where processo_id = $1", [d]);
+    const [nb] = await sql<{ id: string }>(null, "select id from notificacoes where processo_id = $1", [c]);
+    await falha(u["cpma"], "select registrar_codigo_rastreio($1,'AB123456789BR')", [nc!.id], /Permissão negada/);
+    await falha(u["jur"], "select registrar_codigo_rastreio($1,'AB123456789BR')", [nv!.id], /Só as notificações pelos Correios/);
+    await falha(u["jur"], "select registrar_codigo_rastreio($1,'12345')", [nc!.id], /inválido/);
+    await sql(u["jur"], "select registrar_codigo_rastreio($1,' ab123456789br ')", [nc!.id]);
+    expect((await sql<{ codigo_rastreio: string }>(null, "select codigo_rastreio from notificacoes where id = $1", [nc!.id]))[0]!.codigo_rastreio).toBe("AB123456789BR");
+    await falha(u["jur"], "select registrar_codigo_rastreio($1,'AB123456789BR')", [nb!.id], /já está registrado/);
+    await sql(u["jur"], "select registrar_codigo_rastreio($1,'AB123456789BR')", [nc!.id]); // repetir o mesmo não muda nada
+    await sql(u["jur"], "select registrar_codigo_rastreio($1,'CD987654321BR')", [nc!.id]); // correção
+    const [rastro] = await sql<{ valor_antigo: string; valor_novo: string }>(null, "select valor_antigo, valor_novo from correcoes where processo_id = $1 and campo = 'codigo_rastreio'", [nc!.processo_id]);
+    expect(rastro).toEqual({ valor_antigo: "AB123456789BR", valor_novo: "CD987654321BR" });
   });
 
   it("histórico é imutável e inclui toda a trilha", async () => {

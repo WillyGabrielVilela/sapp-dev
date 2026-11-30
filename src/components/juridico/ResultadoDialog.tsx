@@ -24,10 +24,9 @@ export function ResultadoDialog({
   const qc = useQueryClient();
   const [resultado, setResultado] = useState<Desfecho>("entregue");
   const [data, setData] = useState(hojeISO());
-  const [recebedor, setRecebedor] = useState("");
   const [obs, setObs] = useState("");
   const salvar = useMutation({
-    mutationFn: () => registrarResultadoFn({ data: { notificacaoId, resultado, data, recebedor, obs } }),
+    mutationFn: () => registrarResultadoFn({ data: { notificacaoId, resultado, data, obs } }),
     onSuccess: async () => {
       toast.success("Desfecho registrado");
       await qc.invalidateQueries();
@@ -35,7 +34,6 @@ export function ResultadoDialog({
     },
     onError: (e) => toast.error(erroMsg(e)),
   });
-  const precisaRecebedor = resultado === "entregue" && canal !== "doe";
   return (
     <Dialog open onOpenChange={(o) => !o && !salvar.isPending && fechar()}>
       <DialogContent>
@@ -47,17 +45,11 @@ export function ResultadoDialog({
         </select>
         <Label htmlFor="data-desfecho">{resultado === "entregue" ? "Data da entrega (início do prazo de defesa)" : "Data"}</Label>
         <Input id="data-desfecho" type="date" min={dataSaida} max={hojeISO()} value={data} onChange={(e) => setData(e.target.value)} />
-        {resultado === "entregue" && (
-          <>
-            <Label htmlFor="recebedor">Quem recebeu{precisaRecebedor ? "" : " (opcional)"}</Label>
-            <Input id="recebedor" value={recebedor} onChange={(e) => setRecebedor(e.target.value)} />
-          </>
-        )}
         <Label htmlFor="obs-desfecho">Observação (opcional)</Label>
         <Textarea id="obs-desfecho" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
         <DialogFooter>
           <Button variant="outline" disabled={salvar.isPending} onClick={fechar}>Cancelar</Button>
-          <Button disabled={salvar.isPending || !data || (precisaRecebedor && recebedor.trim().length < 3)} onClick={() => salvar.mutate()}>
+          <Button disabled={salvar.isPending || !data} onClick={() => salvar.mutate()}>
             {salvar.isPending ? "Salvando…" : "Registrar"}
           </Button>
         </DialogFooter>
