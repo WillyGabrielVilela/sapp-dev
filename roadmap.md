@@ -29,3 +29,8 @@
 ## Operação
 - [x] Origem CT (Fiscal IPEM × LABOR), listas só Correios/Veículo IPEM (Correios por espécie), botão de criar lista na fila, sem "quem recebeu", código de rastreio.
 - [ ] Consulta automática do rastreamento dos Correios (hoje só registro do código).
+
+## Homologação e recobrança
+- [x] Homologação em etapa única (sem exigir outra pessoa); recobrança automática com repositório mensal; dívida ativa como etapa seguinte.
+- [ ] Acompanhamento das tentativas de recobrança (contatos, cartas) dentro de cada processo.
+- [ ] Gamificação do julgamento (metas) — desenho em discussão.

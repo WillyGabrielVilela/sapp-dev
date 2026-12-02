@@ -121,8 +121,7 @@ function DetalheProcesso() {
                     ["Decisão", julgamento.decisao === "multa" ? `Multa de ${brl(julgamento.valor_multa)}` : "Arquivamento"],
                     ["Julgado por", `${perfis?.get(julgamento.julgador_id) ?? "—"} · ${dataBR(julgamento.julgado_em, true)}`],
                     ["Fundamentação", julgamento.fundamentacao],
-                    ["Homologação", julgamento.homologado_em ? `${perfis?.get(julgamento.homologado_por ?? "") ?? "—"} · ${dataBR(julgamento.homologado_em, true)}` : "Pendente"],
-                    ["Assinatura do Presidente", julgamento.assinatura_data ? `Assinou em ${dataBR(julgamento.assinatura_data)} (registrado por ${perfis?.get(julgamento.assinado_por ?? "") ?? "—"})` : "Pendente"],
+                    ["Homologação (Presidente)", julgamento.homologado_em ? `${dataBR(julgamento.homologacao_data ?? julgamento.homologado_em)} (registrada por ${perfis?.get(julgamento.homologado_por ?? "") ?? "—"})` : "Pendente"],
                   ]
                 : []),
               ...(gru
@@ -285,12 +284,14 @@ function proxima(p: { situacao: string; digitalizado_em: string | null; fiscal_i
     case "com_defesa":
     case "sem_defesa": return "Aguardando julgamento pelo advogado (decisão, valor da multa e fundamentação). Se chegar uma defesa ainda não julgada, registre-a.";
     case "julgamento_devolvido": return "Devolvido ao julgamento: o advogado da espécie deve rejulgar.";
-    case "julgado": return "Julgado. Aguardando a homologação (ou devolução ao julgamento) pelo homologador.";
-    case "homologado": return "Homologado. Homologador: registre a data em que o Presidente assinou (ele assina fora do sistema).";
-    case "assinado_presidente": return "Assinado pelo Presidente. Advogado: emita a GRU e registre os dados dela.";
-    case "gru_gerada": return "GRU registrada. Classifique: registrar o pagamento, registrar recurso ou, vencida a GRU sem pagamento, marcar como não pago.";
-    case "em_recurso": return "Recurso em análise na instância superior do Inmetro. Registre o pagamento ou, se o recurso não livrar da multa e não houver pagamento, marque como não pago.";
-    case "nao_pago": return "Não pago: processo na listagem de dívida ativa para recobrança. Se houver pagamento posterior, registre-o.";
+    case "julgado": return "Julgado. Aguardando a homologação do Presidente (o homologador registra ou devolve ao julgamento).";
+    case "homologado": return "Homologado. Advogado: emita a GRU e registre os dados dela.";
+    case "assinado_presidente": return "Homologado. Advogado: emita a GRU e registre os dados dela.";
+    case "gru_gerada": return "GRU registrada. Registre o pagamento ou o recurso. Vencida e não paga há alguns dias, a GRU entra sozinha no repositório de recobrança do mês.";
+    case "em_recurso": return "Recurso em análise na instância superior do Inmetro. Registre o pagamento ou, se o recurso não livrar da multa e não houver pagamento, envie à recobrança.";
+    case "nao_pago": return "Legado: migrado para a recobrança.";
+    case "em_recobranca": return "Em recobrança (repositório do mês). Registre o pagamento ou, se não recuperar, encaminhe à dívida ativa.";
+    case "divida_ativa": return "Dívida ativa. Se houver pagamento posterior, registre-o.";
     case "pago": return "Pago. Processo concluído.";
     case "arquivado": return "Arquivado: decisão de arquivamento assinada pelo Presidente. Não há GRU.";
     case "aguardando_cca": return "O CCA deve confirmar o recebimento da devolução.";

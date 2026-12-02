@@ -61,15 +61,15 @@ function Painel() {
   }
   if (sessao.tem("advogado")) {
     add("Advogados · A julgar", (p) => p.situacao === "com_defesa" || p.situacao === "sem_defesa" || p.situacao === "julgamento_devolvido");
-    add("Advogados · A gerar a GRU (assinados pelo Presidente)", (p) => p.situacao === "assinado_presidente");
-    add("Advogados · GRU registrada, a classificar (pago / recurso / não pago)", (p) => p.situacao === "gru_gerada");
+    add("Advogados · A gerar a GRU (homologados)", (p) => p.situacao === "homologado" || p.situacao === "assinado_presidente");
+    add("Advogados · GRU registrada, a classificar (pago / recurso)", (p) => p.situacao === "gru_gerada");
     add("Advogados · Em recurso (instância superior do Inmetro)", (p) => p.situacao === "em_recurso");
-    add("Advogados · Não pagos — dívida ativa para recobrança", (p) => p.situacao === "nao_pago");
+    add("Advogados · Em recobrança (repositório do mês)", (p) => p.situacao === "em_recobranca");
+    add("Advogados · Dívida ativa", (p) => p.situacao === "divida_ativa");
     add("Advogados · Pagos", (p) => p.situacao === "pago");
   }
   if (sessao.tem("homologador")) {
-    add("Homologação · A homologar", (p) => p.situacao === "julgado");
-    add("Homologação · Registrar a assinatura do Presidente", (p) => p.situacao === "homologado");
+    add("Homologação · A homologar (Presidente)", (p) => p.situacao === "julgado");
   }
 
   const contagem = (Object.keys(SITUACAO) as (keyof typeof SITUACAO)[]).map((s) => ({

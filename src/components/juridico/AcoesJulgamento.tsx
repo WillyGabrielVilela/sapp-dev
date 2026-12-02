@@ -7,14 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { assinarFn, devolverJulgamentoFn, homologarFn, julgarFn, minhasEspeciesFn } from "@/lib/julgamento.functions";
+import { devolverJulgamentoFn, homologarFn, julgarFn, minhasEspeciesFn } from "@/lib/julgamento.functions";
 import { anteciparGruFn, modoTesteFn } from "@/lib/juridico.functions";
 import { dataBR, erroMsg } from "@/lib/rotulos";
 import type { Gru, Julgamento, Papel, Processo } from "@/lib/tipos";
-import { GruDialog, NaoPagoDialog, PagamentoDialog, RecursoDialog, type AlvoGru } from "./ClassificacaoDialogs";
+import { DividaAtivaDialog, EnviarRecobrancaDialog, GruDialog, PagamentoDialog, RecursoDialog, type AlvoGru } from "./ClassificacaoDialogs";
 import { hojeISO } from "./ResultadoDialog";
 
-type Dialogo = null | "julgar" | "assinar" | "homologar" | "devolver" | "gru" | "pagamento" | "recurso" | "naopago";
+type Dialogo = null | "julgar" | "homologar" | "devolver" | "gru" | "pagamento" | "recurso" | "recobranca" | "divida";
 
 export const brl = (v: string | number | null) =>
   v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -22,7 +22,7 @@ export const brl = (v: string | number | null) =>
 /**
  * Providências depois da defesa. Cada botão só aparece para quem pode:
  *  - advogado: julgar, registrar a GRU e classificar (pago / recurso / não pago);
- *  - homologador: homologar e registrar a assinatura do Presidente (que não usa o sistema).
+ *  - homologador: homologar (a homologação é do Presidente; o homologador registra e encaminha). Sem etapa extra de assinatura.
  */
 export function AcoesJulgamento({ p, julgamento, gru, papeis }: { p: Processo; julgamento: Julgamento | null; gru: Gru | null; papeis: Papel[] }) {
   const qc = useQueryClient();
@@ -47,12 +47,11 @@ export function AcoesJulgamento({ p, julgamento, gru, papeis }: { p: Processo; j
   const podeJulgar = tem("advogado") && aJulgar && !!p.especie && (minhas.length === 0 || minhas.includes(p.especie));
   const semDesignacao = tem("advogado") && aJulgar && !podeJulgar;
   const podeHomologar = tem("homologador") && p.situacao === "julgado";
-  const podeAssinar = tem("homologador") && p.situacao === "homologado";
-  const podeDevolver = podeHomologar || podeAssinar;
+  const podeDevolver = podeHomologar;
   const advogadoGru = tem("advogado") && !!gru;
 
-  const mostra = podeJulgar || semDesignacao || podeDevolver || podeHomologar || podeAssinar
-    || (tem("advogado") && ["assinado_presidente", "gru_gerada", "em_recurso", "nao_pago", "pago"].includes(p.situacao));
+  const fasesAdvogado = ["homologado", "assinado_presidente", "gru_gerada", "em_recurso", "em_recobranca", "divida_ativa", "pago"];
+  const mostra = podeJulgar || semDesignacao || podeDevolver || podeHomologar || (tem("advogado") && fasesAdvogado.includes(p.situacao));
   if (!mostra) return null;
   return (
     <>
@@ -64,17 +63,17 @@ export function AcoesJulgamento({ p, julgamento, gru, papeis }: { p: Processo; j
             : "Processo sem espécie."}
         </span>
       )}
-      {podeHomologar && <Button onClick={() => setDialogo("homologar")}>Homologar</Button>}
-      {podeAssinar && <Button onClick={() => setDialogo("assinar")}>Registrar assinatura do Presidente</Button>}
+      {podeHomologar && <Button onClick={() => setDialogo("homologar")}>Homologar (encaminhar ao Presidente)</Button>}
       {podeDevolver && <Button variant="outline" onClick={() => setDialogo("devolver")}>Devolver ao julgamento</Button>}
 
-      {tem("advogado") && p.situacao === "assinado_presidente" && <Button onClick={() => setDialogo("gru")}>Registrar GRU</Button>}
-      {advogadoGru && ["gru_gerada", "em_recurso", "nao_pago", "pago"].includes(p.situacao) && (
+      {tem("advogado") && ["homologado", "assinado_presidente"].includes(p.situacao) && <Button onClick={() => setDialogo("gru")}>Registrar GRU</Button>}
+      {advogadoGru && ["gru_gerada", "em_recurso", "em_recobranca", "divida_ativa", "pago"].includes(p.situacao) && (
         <Button asChild variant="outline"><Link to="/espelho-gru/$processoId" params={{ processoId: p.id }}>Ver espelho da GRU</Link></Button>
       )}
-      {tem("advogado") && ["gru_gerada", "em_recurso", "nao_pago"].includes(p.situacao) && <Button onClick={() => setDialogo("pagamento")}>Registrar pagamento</Button>}
+      {tem("advogado") && ["gru_gerada", "em_recurso", "em_recobranca", "divida_ativa"].includes(p.situacao) && <Button onClick={() => setDialogo("pagamento")}>Registrar pagamento</Button>}
       {tem("advogado") && p.situacao === "gru_gerada" && <Button variant="outline" onClick={() => setDialogo("recurso")}>Registrar recurso</Button>}
-      {tem("advogado") && (p.situacao === "gru_gerada" || p.situacao === "em_recurso") && <Button variant="outline" onClick={() => setDialogo("naopago")}>Classificar como não pago</Button>}
+      {tem("advogado") && (p.situacao === "gru_gerada" || p.situacao === "em_recurso") && <Button variant="outline" onClick={() => setDialogo("recobranca")}>Enviar à recobrança</Button>}
+      {tem("advogado") && p.situacao === "em_recobranca" && <Button variant="outline" onClick={() => setDialogo("divida")}>Encaminhar à dívida ativa</Button>}
       {modoTeste && tem("advogado") && p.situacao === "gru_gerada" && (
         <Button variant="outline" className="border-dashed border-warning-foreground text-warning-foreground" disabled={anteciparGru.isPending} onClick={() => anteciparGru.mutate()}>
           🧪 Teste: vencer a GRU (−15 dias)
@@ -82,11 +81,7 @@ export function AcoesJulgamento({ p, julgamento, gru, papeis }: { p: Processo; j
       )}
 
       {dialogo === "julgar" && <JulgarDialog p={p} julgamento={julgamento} fechar={fechar} depois={feito} />}
-      {dialogo === "homologar" && (
-        <ObsDialog titulo="Homologar" texto={`Confirma a homologação da decisão: ${resumo(julgamento)}?`} rotulo="Homologar" obrigatoria={false}
-          acao={(obs) => homologarFn({ data: { processoId: p.id, obs } })} fechar={fechar} depois={() => feito("Processo homologado")} />
-      )}
-      {dialogo === "assinar" && <AssinarDialog p={p} julgamento={julgamento} fechar={fechar} depois={() => feito("Assinatura do Presidente registrada")} />}
+      {dialogo === "homologar" && <HomologarDialog p={p} julgamento={julgamento} fechar={fechar} depois={() => feito("Processo homologado")} />}
       {dialogo === "devolver" && (
         <ObsDialog titulo="Devolver ao julgamento" texto="O processo volta ao advogado para novo julgamento. Informe o motivo." rotulo="Devolver" obrigatoria
           acao={(obs) => devolverJulgamentoFn({ data: { processoId: p.id, obs } })} fechar={fechar} depois={() => feito("Devolvido ao julgamento")} />
@@ -94,7 +89,8 @@ export function AcoesJulgamento({ p, julgamento, gru, papeis }: { p: Processo; j
       {dialogo === "gru" && <GruDialog p={p} julgamento={julgamento} fechar={fechar} />}
       {dialogo === "pagamento" && <PagamentoDialog alvo={alvo} fechar={fechar} />}
       {dialogo === "recurso" && <RecursoDialog alvo={alvo} fechar={fechar} />}
-      {dialogo === "naopago" && <NaoPagoDialog alvo={alvo} obrigatoria={p.situacao === "em_recurso"} fechar={fechar} />}
+      {dialogo === "recobranca" && <EnviarRecobrancaDialog alvo={alvo} obrigatoria={p.situacao === "em_recurso"} fechar={fechar} />}
+      {dialogo === "divida" && <DividaAtivaDialog alvo={alvo} fechar={fechar} />}
     </>
   );
 }
@@ -147,32 +143,32 @@ function JulgarDialog({ p, julgamento, fechar, depois }: { p: Processo; julgamen
   );
 }
 
-/** O Presidente não usa o sistema: o homologador registra que ele assinou, com a data da assinatura. */
-function AssinarDialog({ p, julgamento, fechar, depois }: { p: Processo; julgamento: Julgamento | null; fechar: () => void; depois: () => Promise<void> }) {
+/** A homologação é do Presidente: o homologador a registra (com a data) e o processo segue para a GRU. */
+function HomologarDialog({ p, julgamento, fechar, depois }: { p: Processo; julgamento: Julgamento | null; fechar: () => void; depois: () => Promise<void> }) {
   const [data, setData] = useState(hojeISO());
   const [obs, setObs] = useState("");
-  const minimo = julgamento?.homologado_em ? new Date(julgamento.homologado_em).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }) : undefined;
+  const minimo = julgamento?.julgado_em ? new Date(julgamento.julgado_em).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }) : undefined;
   const salvar = useMutation({
-    mutationFn: () => assinarFn({ data: { processoId: p.id, obs, data } }),
+    mutationFn: () => homologarFn({ data: { processoId: p.id, obs, data } }),
     onSuccess: depois,
     onError: (e) => toast.error(erroMsg(e)),
   });
   return (
     <Dialog open onOpenChange={(o) => !o && !salvar.isPending && fechar()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Registrar assinatura do Presidente</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Homologar (encaminhar ao Presidente)</DialogTitle></DialogHeader>
         <p className="text-sm text-muted-foreground">
           <span className="num-processo">{p.numero}</span> · decisão: {resumo(julgamento)}
         </p>
-        <p className="text-xs text-muted-foreground">O Presidente assina fora do sistema; você registra aqui que ele assinou.</p>
-        <Label htmlFor="data-ass">Data em que o Presidente assinou</Label>
-        <Input id="data-ass" type="date" {...(minimo ? { min: minimo } : {})} max={hojeISO()} value={data} onChange={(e) => setData(e.target.value)} />
-        {minimo && <p className="text-xs text-muted-foreground">Homologado em {dataBR(minimo)}; a assinatura não pode ser anterior.</p>}
-        <Label htmlFor="obs-ass">Observação (opcional)</Label>
-        <Textarea id="obs-ass" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
+        <p className="text-xs text-muted-foreground">A homologação é do Presidente, fora do sistema. Registre aqui a homologação; não há etapa de assinatura separada.</p>
+        <Label htmlFor="data-hom">Data da homologação</Label>
+        <Input id="data-hom" type="date" {...(minimo ? { min: minimo } : {})} max={hojeISO()} value={data} onChange={(e) => setData(e.target.value)} />
+        {minimo && <p className="text-xs text-muted-foreground">Julgado em {dataBR(minimo)}; a homologação não pode ser anterior.</p>}
+        <Label htmlFor="obs-hom">Observação (opcional)</Label>
+        <Textarea id="obs-hom" rows={2} value={obs} onChange={(e) => setObs(e.target.value)} />
         <DialogFooter>
           <Button variant="outline" disabled={salvar.isPending} onClick={fechar}>Cancelar</Button>
-          <Button disabled={salvar.isPending || !data} onClick={() => salvar.mutate()}>Registrar assinatura</Button>
+          <Button disabled={salvar.isPending || !data} onClick={() => salvar.mutate()}>Homologar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

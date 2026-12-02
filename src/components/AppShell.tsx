@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Banknote, FileUp, FileWarning, Gavel, Inbox, LayoutList, LogOut, Receipt, Scale, Stamp, Tags, UserCog, Users } from "lucide-react";
+import { Banknote, CalendarRange, FileUp, FileWarning, Gavel, Inbox, LayoutList, LogOut, Receipt, Scale, Stamp, Tags, UserCog, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { sairFn } from "@/lib/auth.functions";
 import { useSessao } from "@/lib/auth";
@@ -18,6 +18,7 @@ const GRUPOS: { titulo: string | null; itens: Item[] }[] = [
     itens: [
       { to: "/advogados", rotulo: "Julgamento e GRU", icon: Gavel, papeis: ["advogado"] },
       { to: "/classificacao-gru", rotulo: "GRUs: pago / recurso / não pago", icon: Banknote, papeis: ["advogado", "gestao"] },
+      { to: "/recobranca", rotulo: "Recobrança (mês a mês)", icon: CalendarRange, papeis: ["advogado", "gestao"] },
       { to: "/divida-ativa", rotulo: "Dívida ativa", icon: FileWarning, papeis: ["advogado", "gestao"] },
     ],
   },

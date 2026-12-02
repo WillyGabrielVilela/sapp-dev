@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { classificarNaoPagoFn, registrarPagamentoFn, registrarRecursoFn } from "@/lib/classificacao.functions";
+import { encaminharDividaAtivaFn, enviarRecobrancaFn, registrarPagamentoFn, registrarRecursoFn } from "@/lib/classificacao.functions";
 import { registrarGruFn } from "@/lib/juridico.functions";
 import type { Julgamento, Processo } from "@/lib/tipos";
 import { erroMsg } from "@/lib/rotulos";
@@ -91,24 +91,48 @@ export function RecursoDialog({ alvo, fechar }: { alvo: AlvoGru; fechar: () => v
   );
 }
 
-export function NaoPagoDialog({ alvo, obrigatoria, fechar }: { alvo: AlvoGru; obrigatoria: boolean; fechar: () => void }) {
+export function EnviarRecobrancaDialog({ alvo, obrigatoria, fechar }: { alvo: AlvoGru; obrigatoria: boolean; fechar: () => void }) {
   const feito = useFeito(fechar);
   const [obs, setObs] = useState("");
   const salvar = useMutation({
-    mutationFn: () => classificarNaoPagoFn({ data: { processoId: alvo.processoId, obs } }),
-    onSuccess: () => feito("Classificado como não pago — entrou na listagem de dívida ativa"),
+    mutationFn: () => enviarRecobrancaFn({ data: { processoId: alvo.processoId, obs } }),
+    onSuccess: () => feito("Enviado ao repositório de recobrança do mês"),
     onError: (e) => toast.error(erroMsg(e)),
   });
   return (
     <Dialog open onOpenChange={(o) => !o && !salvar.isPending && fechar()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Classificar como não pago</DialogTitle></DialogHeader>
-        <p className="text-sm">O processo <span className="num-processo">{alvo.numero}</span> entra na listagem de dívida ativa para recobrança.</p>
-        <Label htmlFor="np-obs">{obrigatoria ? "Resultado do recurso (obrigatório)" : "Observação (opcional)"}</Label>
-        <Textarea id="np-obs" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
+        <DialogHeader><DialogTitle>Enviar à recobrança</DialogTitle></DialogHeader>
+        <p className="text-sm">O processo <span className="num-processo">{alvo.numero}</span> entra no repositório de recobrança do mês. (A GRU vencida e não paga há alguns dias já entra sozinha; use isto para antecipar.)</p>
+        <Label htmlFor="rb-obs">{obrigatoria ? "Resultado do recurso (obrigatório)" : "Observação (opcional)"}</Label>
+        <Textarea id="rb-obs" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
         <DialogFooter>
           <Button variant="outline" disabled={salvar.isPending} onClick={fechar}>Cancelar</Button>
-          <Button disabled={salvar.isPending || (obrigatoria && obs.trim().length < 5)} onClick={() => salvar.mutate()}>Classificar como não pago</Button>
+          <Button disabled={salvar.isPending || (obrigatoria && obs.trim().length < 5)} onClick={() => salvar.mutate()}>Enviar à recobrança</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DividaAtivaDialog({ alvo, fechar }: { alvo: AlvoGru; fechar: () => void }) {
+  const feito = useFeito(fechar);
+  const [obs, setObs] = useState("");
+  const salvar = useMutation({
+    mutationFn: () => encaminharDividaAtivaFn({ data: { processoId: alvo.processoId, obs } }),
+    onSuccess: () => feito("Encaminhado à dívida ativa"),
+    onError: (e) => toast.error(erroMsg(e)),
+  });
+  return (
+    <Dialog open onOpenChange={(o) => !o && !salvar.isPending && fechar()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Encaminhar à dívida ativa</DialogTitle></DialogHeader>
+        <p className="text-sm">A recobrança de <span className="num-processo">{alvo.numero}</span> não recuperou o valor. O processo passa para a listagem de dívida ativa.</p>
+        <Label htmlFor="da-obs">Observação (opcional)</Label>
+        <Textarea id="da-obs" rows={3} value={obs} onChange={(e) => setObs(e.target.value)} />
+        <DialogFooter>
+          <Button variant="outline" disabled={salvar.isPending} onClick={fechar}>Cancelar</Button>
+          <Button disabled={salvar.isPending} onClick={() => salvar.mutate()}>Encaminhar à dívida ativa</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

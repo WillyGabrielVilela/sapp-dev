@@ -30,14 +30,16 @@ export const SITUACAO: Record<Situacao, string> = {
   com_defesa: "Com defesa — aguardando julgamento",
   sem_defesa: "Sem defesa — aguardando julgamento",
   julgamento_devolvido: "Devolvido ao julgamento",
-  julgado: "Julgado — aguardando homologação",
-  homologado: "Homologado — aguardando assinatura do Presidente",
-  assinado_presidente: "Assinado — com a Ger. Jurídica para gerar a GRU",
+  julgado: "Julgado — aguardando homologação (Presidente)",
+  homologado: "Homologado — com os advogados para gerar a GRU",
+  assinado_presidente: "Homologado (etapa extinta) — gerar a GRU",
   arquivado: "Arquivado",
   gru_gerada: "GRU registrada — a classificar (pago, recurso ou não pago)",
   pago: "Pago",
   em_recurso: "Em recurso — instância superior do Inmetro",
-  nao_pago: "Não pago — em listagem de dívida ativa",
+  nao_pago: "Não pago (legado) — migrado para a recobrança",
+  em_recobranca: "Em recobrança — repositório do mês",
+  divida_ativa: "Dívida ativa",
 };
 
 export const SETOR_TECNICO: Record<SetorTecnico, string> = {
@@ -71,6 +73,8 @@ export const EVENTO: Record<string, string> = {
   PAGAMENTO_REGISTRADO: "Pagamento registrado",
   RECURSO_REGISTRADO: "Recurso registrado",
   CLASSIFICADO_NAO_PAGO: "Classificado como não pago",
+  ENVIADO_RECOBRANCA: "Enviado à recobrança",
+  ENVIADO_DIVIDA_ATIVA: "Encaminhado à dívida ativa",
 };
 
 export const CANAL: Record<CanalNotificacao, string> = {
@@ -138,9 +142,13 @@ export function sgiEsperado(situacao: Situacao): string {
     case "pago":
     case "em_recurso":
     case "nao_pago":
+    case "em_recobranca":
+    case "divida_ativa":
       return "A definir com o Inmetro (pós-julgamento)";
   }
 }
 
 /** Canais disponíveis para NOVAS listas de saída (os demais existem só no histórico). */
 export const CANAIS_ATIVOS: CanalNotificacao[] = ["correios", "veiculo_ipem"];
+
+export const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];

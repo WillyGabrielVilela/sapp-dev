@@ -188,7 +188,7 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     delete process.env["MODO_TESTE"];
   });
 
-  it("fase 2A: advogado julga (todas as espécies por padrão) → homologador → Presidente → Ger. Jurídica", async () => {
+  it("fase 2A: advogado julga (todas as espécies por padrão) → homologador (= Presidente) → GRU", async () => {
     const [, p2] = ids as [string, string];
     const [st] = await sql<{ situacao: string }>(u["adv"], "select situacao from processos where id = $1", [p2]);
     expect(st!.situacao).toBe("com_defesa");
@@ -209,38 +209,34 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     await falha(u["adv"], "select julgar_processo($1,'multa',100,'curta')", [p2], /fundamentação/);
     await sql(u["adv"], "select julgar_processo($1,'multa',1234.5,'Infração comprovada pelo auto.')", [p2]);
     await falha(u["adv"], "select julgar_processo($1,'multa',1,'Fundamentação suficiente')", [p2], /não está apto/); // já julgado
-    await falha(u["hom"], "select assinar_presidente($1)", [p2], /depois da homologação/); // a assinatura só depois da homologação
-    await falha(u["adv"], "select homologar_processo($1)", [p2], /Permissão negada/);
-    await falha(u["pres"], "select devolver_julgamento($1,'motivo qualquer')", [p2], /Permissão negada/); // ainda é a vez do homologador
+    await falha(u["adv"], "select homologar_processo($1)", [p2], /Permissão negada/); // advogado sem perfil de homologador
+    await falha(u["pres"], "select devolver_julgamento($1,'motivo qualquer')", [p2], /Permissão negada/); // o Presidente não usa o sistema
+    await falha(u["hom"], "select homologar_processo($1, null, hoje() + 1)", [p2], /futura/);
+    await falha(u["hom"], "select homologar_processo($1, null, hoje() - 3)", [p2], /anterior ao julgamento/);
     await sql(u["hom"], "select devolver_julgamento($1,'Rever o valor da multa')", [p2]);
     await sql(u["adv"], "select julgar_processo($1,'multa',900,'Valor revisto conforme porte da empresa.')", [p2]);
+    // quem tem permissão de homologar homologa, mesmo que tenha sido ele a julgar (não exige outra pessoa)
     await pool().query("insert into user_roles (user_id, role) values ($1, 'homologador') on conflict do nothing", [u["adv"]]);
-    await falha(u["adv"], "select homologar_processo($1)", [p2], /Quem julgou/); // advogado-homologador não homologa o que julgou
-    await sql(u["hom"], "select homologar_processo($1,'de acordo')", [p2]);
-    await falha(u["pres"], "select assinar_presidente($1)", [p2], /Permissão negada/); // o Presidente não usa o sistema: quem informa é o homologador
-    await falha(u["jur"], "select assinar_presidente($1)", [p2], /Permissão negada/);
-    await falha(u["hom"], "select assinar_presidente($1, null, hoje() + 1)", [p2], /futura/);
-    await falha(u["hom"], "select assinar_presidente($1, null, hoje() - 1)", [p2], /anterior à homologação/);
-    await sql(u["hom"], "select assinar_presidente($1, 'assinado em papel', hoje())", [p2]);
-    const [j] = await sql<{ valor_multa: string; assinado_por: string; homologado_por: string }>(u["adv"], "select valor_multa::text, assinado_por, homologado_por from julgamentos where processo_id = $1", [p2]);
+    await sql(u["adv"], "select homologar_processo($1,'de acordo')", [p2]);
+    await falha(u["adv"], "select homologar_processo($1)", [p2], /não está aguardando homologação/);
+    const [j] = await sql<{ valor_multa: string; homologado_por: string; homologacao_data: string }>(u["adv"], "select valor_multa::text, homologado_por, homologacao_data::text from julgamentos where processo_id = $1", [p2]);
     expect(j!.valor_multa).toBe("900.00");
-    expect(j!.homologado_por).toBe(u["hom"]);
-    expect(j!.assinado_por).toBe(u["hom"]); // quem registrou a assinatura
-    const ev = await sql<{ tipo: string; observacao: string | null }>(u["adv"], "select tipo, observacao from eventos where processo_id = $1 and tipo in ('JULGADO','DEVOLVIDO','HOMOLOGADO','ASSINADO_PRESIDENTE') order by id", [p2]);
-    expect(ev.map((x) => x.tipo)).toEqual(["JULGADO", "DEVOLVIDO", "JULGADO", "HOMOLOGADO", "ASSINADO_PRESIDENTE"]);
+    expect(j!.homologado_por).toBe(u["adv"]);
+    const ev = await sql<{ tipo: string; observacao: string | null }>(u["adv"], "select tipo, observacao from eventos where processo_id = $1 and tipo in ('JULGADO','DEVOLVIDO','HOMOLOGADO') order by id", [p2]);
+    expect(ev.map((x) => x.tipo)).toEqual(["JULGADO", "DEVOLVIDO", "JULGADO", "HOMOLOGADO"]);
     expect(ev[0]!.observacao).toMatch(/R\$ 1234,50/); // a 1ª decisão fica na trilha mesmo após a revisão
-    expect(ev[4]!.observacao).toMatch(/GRU/);
+    expect(ev[3]!.observacao).toMatch(/Presidente.*GRU/);
     const [fim] = await sql<{ situacao: string }>(u["adv"], "select situacao from processos where id = $1", [p2]);
-    expect(fim!.situacao).toBe("assinado_presidente"); // volta à Ger. Jurídica (fase 3)
+    expect(fim!.situacao).toBe("homologado"); // a homologação é do Presidente: sem etapa extra de assinatura
+    await expect(pool().query("select assinar_presidente($1)", [p2])).rejects.toThrow(/does not exist/); // a etapa extra deixou de existir
   });
 
-  it("arquivamento assinado pelo Presidente encerra o processo (sem GRU)", async () => {
+  it("arquivamento homologado encerra o processo (sem GRU)", async () => {
     const [p1] = ids as [string];
     const [st] = await sql<{ situacao: string }>(u["adv"], "select situacao from processos where id = $1", [p1]);
     expect(st!.situacao).toBe("sem_defesa");
     await sql(u["adv"], "select julgar_processo($1,'arquivamento',null,'Não houve infração comprovada.')", [p1]);
     await sql(u["hom"], "select homologar_processo($1)", [p1]);
-    await sql(u["hom"], "select assinar_presidente($1)", [p1]);
     const [fim] = await sql<{ situacao: string }>(u["adv"], "select situacao from processos where id = $1", [p1]);
     expect(fim!.situacao).toBe("arquivado");
   });
@@ -283,36 +279,31 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     expect(st!.situacao).toBe("sem_defesa");
   });
 
-  it("lote: homologa e assina vários, relata os que não podem avançar sem derrubar os demais", async () => {
+  it("lote: homologa vários de uma vez e relata os que não podem avançar sem derrubar os demais", async () => {
     const { executarLote } = await import("./lote.server");
     const novo: string[] = [];
     for (let i = 0; i < 3; i++) {
       const [r] = await sql<{ id: string }>(null, "insert into processos (numero, especie, setor_atual, situacao) values ($1,'CT','JURIDICO','julgado') returning id", [num(900 + i)]);
-      // o 3º foi julgado pelo próprio homologador: não pode homologar
+      // o 3º foi julgado pelo próprio homologador: pode homologar (não exige outra pessoa)
       await pool().query("insert into julgamentos (processo_id, julgador_id, decisao, valor_multa, fundamentacao) values ($1,$2,'multa',50,'fundamentação do lote')", [r!.id, i === 2 ? u["hom"] : u["adv"]]);
       novo.push(r!.id);
     }
+    const [fora] = await sql<{ id: string }>(null, "insert into processos (numero, especie, setor_atual, situacao) values ($1,'CT','JURIDICO','com_defesa') returning id", [num(903)]);
     const semPapel = await executarLote(u["cca"], novo, "homologar_processo", "");
     expect(semPapel.feitos).toBe(0);
     expect(semPapel.falhas.every((f) => /Permissão negada/.test(f.motivo))).toBe(true);
-    const h = await executarLote(u["hom"], [...novo, novo[0]!], "homologar_processo", "lote ok"); // id repetido é ignorado
-    expect(h.feitos).toBe(2);
+    const h = await executarLote(u["hom"], [...novo, fora!.id, novo[0]!], "homologar_processo", "lote ok"); // id repetido é ignorado
+    expect(h.feitos).toBe(3);
     expect(h.falhas).toHaveLength(1);
-    expect(h.falhas[0]!.motivo).toMatch(/Quem julgou/);
+    expect(h.falhas[0]!.motivo).toMatch(/não está aguardando homologação/); // o que ainda não foi julgado não avança
     const sit = await sql<{ situacao: string }>(null, "select situacao from processos where id = any($1::uuid[]) order by numero", [novo]);
-    expect(sit.map((x) => x.situacao)).toEqual(["homologado", "homologado", "julgado"]);
-    const a = await executarLote(u["hom"], novo, "assinar_presidente", "");
-    expect(a.feitos).toBe(2);
-    expect(a.falhas).toHaveLength(1); // o 3º ainda não foi homologado
-    expect(a.falhas[0]!.motivo).toMatch(/depois da homologação/);
-    const fim = await sql<{ situacao: string }>(null, "select situacao from processos where id = any($1::uuid[]) order by numero", [novo]);
-    expect(fim.map((x) => x.situacao)).toEqual(["assinado_presidente", "assinado_presidente", "julgado"]);
+    expect(sit.map((x) => x.situacao)).toEqual(["homologado", "homologado", "homologado"]);
   });
 
   it("fase 3: Ger. Jurídica registra a GRU (valor, desconto à vista, número único)", async () => {
     const [, p2] = ids as [string, string];
     const [st] = await sql<{ situacao: string }>(u["adv"], "select situacao from processos where id = $1", [p2]);
-    expect(st!.situacao).toBe("assinado_presidente");
+    expect(st!.situacao).toBe("homologado");
     const R = "select registrar_gru($1, $2, hoje() + 30, 'emitida no portal')";
     await falha(u["cpma"], R, [p2, "GRU-0001"], /Permissão negada/);
     await falha(u["jur"], R, [p2, "GRU-0001"], /Permissão negada/); // Jurídico administrativo não gera GRU: é dos advogados
@@ -329,7 +320,7 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     expect(fim!.situacao).toBe("gru_gerada");
     await falha(u["adv"], R, [p2, "GRU-0002"], /não está aguardando a GRU/);
     // número repetido em outro processo; desconto parametrizado
-    const [outro] = await sql<{ id: string }>(null, "select id from processos where situacao = 'assinado_presidente' limit 1");
+    const [outro] = await sql<{ id: string }>(null, "select id from processos where situacao = 'homologado' limit 1");
     await falha(u["adv"], R, [outro!.id, "gru-0001"], /já está registrado/);
     await sql(u["admin"], "select definir_parametro('desconto_vista_percentual','20')");
     await sql(u["adv"], R, [outro!.id, "GRU-0002"]);
@@ -339,54 +330,94 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     expect(ev[0]!.observacao).toMatch(/GRU-0001.*R\$ 900,00.*30%.*R\$ 630,00/);
   });
 
-  it("fase 4A: GRU classificada como pago, em recurso ou não pago (dívida ativa)", async () => {
+  it("fase 4: GRU → pago, em recurso ou recobrança (manual) → dívida ativa", async () => {
     const [, p2] = ids as [string, string];
     const gruDe = async (pid: string) => (await sql<{ situacao: string }>(null, "select situacao from processos where id = $1", [pid]))[0]!.situacao;
-    const [b] = await sql<{ id: string }>(null, "select id from processos where numero = $1", [num(901)]); // assinado, ainda sem GRU
+    const [b] = await sql<{ id: string }>(null, "select id from processos where numero = $1", [num(901)]); // homologado, ainda sem GRU
     const [c] = await sql<{ id: string }>(null, "select id from processos where situacao = 'gru_gerada' and id <> $1 limit 1", [p2]); // GRU-0002 (R$ 50, desconto 20%)
     await sql(u["adv"], "select registrar_gru($1, 'GRU-0003', hoje() + 20)", [b!.id]);
 
     // permissões e estados inválidos
     await falha(u["cpma"], "select registrar_pagamento_gru($1, hoje(), 100, false)", [p2], /Permissão negada/);
-    await falha(u["jur"], "select classificar_nao_pago($1)", [p2], /Permissão negada/);
+    await falha(u["jur"], "select enviar_recobranca($1)", [p2], /Permissão negada/);
     await falha(u["adv"], "select registrar_pagamento_gru($1, hoje() + 1, 100, false)", [p2], /futura/);
     await falha(u["adv"], "select registrar_pagamento_gru($1, hoje(), 0, false)", [p2], /valor pago/);
     await falha(u["adv"], "select registrar_recurso($1, hoje() + 1)", [b!.id], /futura/);
 
-    // NÃO PAGO só depois do vencimento
-    await falha(u["adv"], "select classificar_nao_pago($1)", [c!.id], /vence em/);
-    await pool().query("update grus set vencimento = hoje() - 5 where processo_id = $1", [c!.id]);
-    await sql(u["adv"], "select classificar_nao_pago($1, 'sem pagamento no prazo')", [c!.id]);
-    expect(await gruDe(c!.id)).toBe("nao_pago");
-    const [lista] = await sql<{ n: number }>(null, "select count(*)::int as n from processos where situacao = 'nao_pago'");
-    expect(lista!.n).toBe(1); // entrou na listagem de dívida ativa
-    await falha(u["adv"], "select classificar_nao_pago($1)", [c!.id], /não está aguardando/);
+    // ENVIO MANUAL à recobrança só depois do vencimento
+    await falha(u["adv"], "select enviar_recobranca($1)", [c!.id], /vence em/);
+    await pool().query("update grus set vencimento = hoje() - 1 where processo_id = $1", [c!.id]);
+    await sql(u["adv"], "select enviar_recobranca($1, 'sem pagamento no prazo')", [c!.id]);
+    expect(await gruDe(c!.id)).toBe("em_recobranca");
+    const [rc] = await sql<{ ano: number; mes: number; automatica: boolean }>(null, "select ano, mes, automatica from recobrancas where processo_id = $1", [c!.id]);
+    expect(rc).toEqual({ ano: new Date().getFullYear(), mes: new Date().getMonth() + 1, automatica: false });
+    expect((await sql<{ n: number }>(null, "select count(*)::int as n from processos where situacao = 'em_recobranca'"))[0]!.n).toBe(1);
+    await falha(u["adv"], "select enviar_recobranca($1)", [c!.id], /não está aguardando/);
 
-    // RECURSO → depois não pago exige o resultado do recurso
+    // RECURSO → depois recobrança exige o resultado do recurso
     await sql(u["adv"], "select registrar_recurso($1, hoje(), 'protocolado na instância superior')", [b!.id]);
     expect(await gruDe(b!.id)).toBe("em_recurso");
     await falha(u["adv"], "select registrar_recurso($1, hoje())", [b!.id], /aguardando classificação/);
-    await falha(u["adv"], "select classificar_nao_pago($1)", [b!.id], /resultado do recurso/);
+    await falha(u["adv"], "select enviar_recobranca($1)", [b!.id], /resultado do recurso/);
 
-    // PAGO: valor esperado confere; valor diferente é avisado no histórico; pagamento posterior tira da dívida ativa
+    // PAGO: valor esperado confere; valor diferente é avisado no histórico
     await sql(u["adv"], "select registrar_pagamento_gru($1, hoje(), 630, true, 'à vista')", [p2]);
     expect(await gruDe(p2)).toBe("pago");
     const [e1] = await sql<{ observacao: string }>(null, "select observacao from eventos where processo_id = $1 and tipo = 'PAGAMENTO_REGISTRADO'", [p2]);
     expect(e1!.observacao).toMatch(/630,00.*à vista/);
     expect(e1!.observacao).not.toMatch(/ATENÇÃO/);
     await falha(u["adv"], "select registrar_pagamento_gru($1, hoje(), 630, true)", [p2], /etapa de pagamento/); // já pago
-    await sql(u["adv"], "select registrar_pagamento_gru($1, hoje(), 33.33, false)", [c!.id]); // pago depois de ir para a dívida ativa, valor divergente
+
+    // pagamento DURANTE a recobrança tira o processo do repositório em aberto
+    await sql(u["adv"], "select registrar_pagamento_gru($1, hoje(), 33.33, false)", [c!.id]);
     const [e2] = await sql<{ observacao: string }>(null, "select observacao from eventos where processo_id = $1 and tipo = 'PAGAMENTO_REGISTRADO'", [c!.id]);
     expect(e2!.observacao).toMatch(/ATENÇÃO.*R\$ 50,00/);
-    const [lista2] = await sql<{ n: number }>(null, "select count(*)::int as n from processos where situacao = 'nao_pago'");
-    expect(lista2!.n).toBe(0);
+    expect(await gruDe(c!.id)).toBe("pago");
 
-    // recurso encerrado sem pagamento → não pago (com resultado informado)
-    await sql(u["adv"], "select classificar_nao_pago($1, 'Recurso indeferido; sem pagamento')", [b!.id]);
-    expect(await gruDe(b!.id)).toBe("nao_pago");
+    // recurso encerrado sem pagamento → recobrança → dívida ativa
+    await sql(u["adv"], "select enviar_recobranca($1, 'Recurso indeferido; sem pagamento')", [b!.id]);
+    expect(await gruDe(b!.id)).toBe("em_recobranca");
+    await falha(u["jur"], "select encaminhar_divida_ativa($1)", [b!.id], /Permissão negada/);
+    await sql(u["adv"], "select encaminhar_divida_ativa($1, 'sem retorno da recobrança')", [b!.id]);
+    expect(await gruDe(b!.id)).toBe("divida_ativa");
+    await falha(u["adv"], "select encaminhar_divida_ativa($1)", [b!.id], /não está em recobrança/);
+    const [ev] = await sql<{ n: number }>(null, "select count(*)::int as n from eventos where processo_id = $1 and tipo in ('ENVIADO_RECOBRANCA','ENVIADO_DIVIDA_ATIVA')", [b!.id]);
+    expect(ev!.n).toBe(2);
+    await sql(u["adv"], "select registrar_pagamento_gru($1, hoje(), 100, false)", [b!.id]); // quitou depois de inscrito
+    expect(await gruDe(b!.id)).toBe("pago");
   });
 
-  it("lote: classificar como não pago só as GRUs vencidas", async () => {
+  it("recobrança automática: GRU vencida e não paga há N dias cai sozinha no repositório do mês", async () => {
+    const mk = async (n: number, venc: string, situacao = "gru_gerada", pago: string | null = null) => {
+      const [r] = await sql<{ id: string }>(null, "insert into processos (numero, especie, setor_atual, situacao) values ($1,'CT','JURIDICO',$2) returning id", [num(1000 + n), situacao]);
+      await pool().query("insert into grus (processo_id, numero_gru, valor, desconto_percentual, valor_com_desconto, vencimento, emitida_por, pago_em) values ($1,$2,100,30,70,$3::date,$4,$5)", [r!.id, `AUTO-${n}`, venc, u["adv"], pago]);
+      return r!.id;
+    };
+    const dia = (delta: number) => sql<{ d: string }>(null, "select (hoje() + $1::int)::text as d", [delta]).then((r) => r[0]!.d);
+    const A = await mk(1, await dia(-5)); // vencida há 5 dias → entra
+    const B = await mk(2, await dia(-4)); // 4 dias → ainda não
+    const C = await mk(3, "2020-01-01", "gru_gerada", "2020-01-02"); // paga → não entra
+    const D = await mk(4, "2025-11-10"); // elegível em 15/11/2025 → repositório de nov/2025, mesmo processada hoje
+    const E = await mk(5, "2020-01-01", "em_recurso"); // em recurso → o recurso suspende
+    const sit = async (id: string) => (await sql<{ situacao: string }>(null, "select situacao from processos where id = $1", [id]))[0]!.situacao;
+    expect((await sql<{ n: number }>(u["adv"], "select enviar_recobrancas_vencidas() as n"))[0]!.n).toBe(2);
+    expect([await sit(A), await sit(B), await sit(C), await sit(D), await sit(E)]).toEqual(["em_recobranca", "gru_gerada", "gru_gerada", "em_recobranca", "em_recurso"]);
+    expect((await sql<{ n: number }>(u["adv"], "select enviar_recobrancas_vencidas() as n"))[0]!.n).toBe(0); // idempotente
+    const [rd] = await sql<{ ano: number; mes: number; automatica: boolean }>(null, "select ano, mes, automatica from recobrancas where processo_id = $1", [D]);
+    expect(rd).toEqual({ ano: 2025, mes: 11, automatica: true });
+    const [evd] = await sql<{ usuario_id: string; observacao: string }>(null, "select usuario_id, observacao from eventos where processo_id = $1 and tipo = 'ENVIADO_RECOBRANCA'", [D]);
+    expect(evd!.usuario_id).toBe("00000000-0000-0000-0000-000000000000");
+    expect(evd!.observacao).toMatch(/automaticamente no repositório de recobrança de 11\/2025/);
+    // o prazo (N dias) é parâmetro do administrador
+    await falha(u["adv"], "select definir_parametro('recobranca_dias','3')", [], /Permissão negada/);
+    await falha(u["admin"], "select definir_parametro('recobranca_dias','99')", [], /0 a 60/);
+    await sql(u["admin"], "select definir_parametro('recobranca_dias','3')");
+    expect((await sql<{ n: number }>(u["adv"], "select enviar_recobrancas_vencidas() as n"))[0]!.n).toBe(1); // agora B (4 dias) entra
+    expect(await sit(B)).toBe("em_recobranca");
+    await sql(u["admin"], "select definir_parametro('recobranca_dias','5')");
+  });
+
+  it("lote: enviar à recobrança só as GRUs vencidas", async () => {
     const { executarLote } = await import("./lote.server");
     const novo: string[] = [];
     for (let i = 0; i < 3; i++) {
@@ -394,7 +425,7 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
       await pool().query("insert into grus (processo_id, numero_gru, valor, desconto_percentual, valor_com_desconto, vencimento, emitida_por) values ($1,$2,100,30,70,$3,$4)", [r!.id, `LOTE-${i}`, i === 2 ? "2099-01-01" : "2020-01-01", u["adv"]]);
       novo.push(r!.id);
     }
-    const r = await executarLote(u["adv"], novo, "classificar_nao_pago", "");
+    const r = await executarLote(u["adv"], novo, "enviar_recobranca", "");
     expect(r.feitos).toBe(2);
     expect(r.falhas).toHaveLength(1);
     expect(r.falhas[0]!.motivo).toMatch(/vence em/);

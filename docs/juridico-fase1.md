@@ -109,3 +109,19 @@ Botão **CSV** em cada fila/tabela (painel, CPMA, Jurídico administrativo, advo
 - **Listas de saída:** só **Correios** e **Veículo IPEM** (os demais canais existem apenas no histórico). Lista dos **Correios é separada por espécie**: ao criar com vários processos, o sistema cria **uma lista por espécie**. Veículo IPEM: lista única. A criação agora é um botão ao lado do título da fila "A notificar" (sem seleção, usa todos os processos exibidos).
 - **Desfecho da entrega** não pede mais "quem recebeu" (campo removido; o valor antigo continua no histórico de listas anteriores).
 - **Código de rastreio dos Correios:** por notificação nas listas dos Correios, formato `AB123456789BR` (2 letras, 9 números, 2 letras), único no sistema; registro individual ou colando várias linhas `processo;código` (pareamento pelo número completo do processo, nunca pela ordem); correções ficam no histórico. A tela mostra cópia do código e atalho para o site de rastreamento dos Correios. Hoje o SAPP só **guarda** o código: não consulta a situação da encomenda.
+
+---
+
+# Homologação única e recobrança (migrações 0012–0013)
+
+**Homologação = Presidente.** O homologador (qualquer pessoa com o perfil, **inclusive quem julgou** o processo) registra a homologação — "Homologar (encaminhar ao Presidente)", com data — e o processo segue direto para a GRU. Acabou a etapa extra de assinatura (`assinar_presidente` foi removida; `assinado_presidente` ficou só como valor legado). Arquivamento homologado encerra o processo (`arquivado`). Fluxo: `julgado → homologado → (GRU) gru_gerada`.
+Dados antigos foram ajustados: processos que estavam "homologado" ou "assinado" viram `homologado`.
+
+**Recobrança ≠ dívida ativa.**
+- `gru_gerada` → (vencida e **não paga há N dias**, parâmetro `recobranca_dias`, padrão 5) → **`em_recobranca`**, **automaticamente**, no **repositório do mês** (jan–dez). O mês é o da data em que o processo ficou elegível (vencimento + N dias), mesmo que o sistema só processe depois. Entrada registrada como ação do "Sistema".
+- Processo **em recurso** não entra (o recurso suspende a cobrança); quando o recurso termina sem pagamento, o advogado envia à recobrança (entrada manual, mês do envio).
+- Envio manual antecipado (GRU vencida): "Enviar à recobrança" (individual ou em lote).
+- Da recobrança: **Pago** (pagamento registrável em qualquer momento) ou **Encaminhar à dívida ativa** (individual ou em lote). Dívida ativa tem página própria (listagem + CSV).
+- Página **Recobrança (mês a mês)**: 12 cartões (jan–dez) por ano com entradas, em aberto, pagos, dívida ativa e valor em aberto; tabela do mês; CSV do mês e do ano.
+- O antigo "não pago" foi migrado para a recobrança.
+Hipóteses a validar: o mês do repositório é o do vencimento + N dias; recurso suspende a entrada automática; "5 dias" = a partir do 5º dia após o vencimento.

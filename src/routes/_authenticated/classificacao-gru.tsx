@@ -3,12 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSessao } from "@/lib/auth";
-import { classificarNaoPagoLoteFn, listarClassificacaoGruFn } from "@/lib/classificacao.functions";
+import { enviarRecobrancaLoteFn, listarClassificacaoGruFn } from "@/lib/classificacao.functions";
 import { dataBR, erroMsg } from "@/lib/rotulos";
 import type { LinhaGru, ResultadoLote } from "@/lib/tipos";
 import { Cabecalho, SemPermissao } from "@/components/AppShell";
 import { brl } from "@/components/juridico/AcoesJulgamento";
-import { NaoPagoDialog, PagamentoDialog, RecursoDialog, type AlvoGru } from "@/components/juridico/ClassificacaoDialogs";
+import { EnviarRecobrancaDialog, PagamentoDialog, RecursoDialog, type AlvoGru } from "@/components/juridico/ClassificacaoDialogs";
 import { hojeISO } from "@/components/juridico/ResultadoDialog";
 import { Badge } from "@/components/ui/badge";
 import { BotaoCsv } from "@/components/BotaoCsv";
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/classificacao-gru")({
   component: Classificacao,
 });
 
-type Acao = { tipo: "pagamento" | "recurso" | "naopago"; linha: LinhaGru; obrigatoria?: boolean };
+type Acao = { tipo: "pagamento" | "recurso" | "recobranca"; linha: LinhaGru; obrigatoria?: boolean };
 const alvoDe = (l: LinhaGru): AlvoGru => ({ processoId: l.processo_id, numero: l.numero, valor: l.valor, valorComDesconto: l.valor_com_desconto });
 export const diasAtraso = (venc: string) => Math.floor((Date.parse(hojeISO()) - Date.parse(venc)) / 86400000);
 
@@ -44,14 +44,15 @@ function Classificacao() {
 
   return (
     <>
-      <Cabecalho titulo="Classificação das GRUs" sub="Pago · Em recurso · Não pago (dívida ativa para recobrança)" />
+      <Cabecalho titulo="Classificação das GRUs" sub="Pago · Em recurso · Recobrança (GRU vencida e não paga entra sozinha no repositório do mês)" />
       {error ? <p role="alert" className="text-destructive">Não foi possível carregar.</p> : isLoading ? <p className="text-muted-foreground">Carregando…</p> : (
         <div className="space-y-8">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Resumo titulo="A classificar" valor={aClassificar.length} sub={`${vencidas.length} vencida(s)`} />
             <Resumo titulo="Em recurso" valor={por("em_recurso").length} />
             <Resumo titulo="Pagos" valor={por("pago").length} />
-            <Resumo titulo="Não pagos" valor={por("nao_pago").length} sub={<Link to="/divida-ativa" className="text-primary hover:underline">ver listagem</Link>} />
+            <Resumo titulo="Em recobrança" valor={por("em_recobranca").length} sub={<Link to="/recobranca" className="text-primary hover:underline">ver repositório</Link>} />
+            <Resumo titulo="Dívida ativa" valor={por("divida_ativa").length} sub={<Link to="/divida-ativa" className="text-primary hover:underline">ver listagem</Link>} />
           </div>
 
           <section>
@@ -59,7 +60,7 @@ function Classificacao() {
             {edita && marcados.length > 0 && (
               <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 text-sm">
                 <span className="font-medium">{marcados.length} selecionado(s)</span>
-                <Button onClick={() => setLote(true)}>Classificar como não pago</Button>
+                <Button onClick={() => setLote(true)}>Enviar à recobrança</Button>
                 <Button variant="ghost" onClick={() => setSel(new Set())}>Limpar seleção</Button>
               </div>
             )}
@@ -69,7 +70,7 @@ function Classificacao() {
                 <div className="flex flex-wrap gap-1">
                   <Button size="sm" onClick={() => setAcao({ tipo: "pagamento", linha: l })}>Pago</Button>
                   <Button size="sm" variant="outline" onClick={() => setAcao({ tipo: "recurso", linha: l })}>Recurso</Button>
-                  <Button size="sm" variant="outline" disabled={diasAtraso(l.vencimento) <= 0} title={diasAtraso(l.vencimento) <= 0 ? `A GRU vence em ${dataBR(l.vencimento)}` : ""} onClick={() => setAcao({ tipo: "naopago", linha: l })}>Não pago</Button>
+                  <Button size="sm" variant="outline" disabled={diasAtraso(l.vencimento) <= 0} title={diasAtraso(l.vencimento) <= 0 ? `A GRU vence em ${dataBR(l.vencimento)}` : "Antecipar o envio ao repositório de recobrança do mês"} onClick={() => setAcao({ tipo: "recobranca", linha: l })}>Recobrança</Button>
                 </div>
               ) : undefined} />
           </section>
@@ -80,7 +81,7 @@ function Classificacao() {
               acoes={edita ? (l) => (
                 <div className="flex flex-wrap gap-1">
                   <Button size="sm" onClick={() => setAcao({ tipo: "pagamento", linha: l })}>Pago</Button>
-                  <Button size="sm" variant="outline" onClick={() => setAcao({ tipo: "naopago", linha: l, obrigatoria: true })}>Não pago</Button>
+                  <Button size="sm" variant="outline" onClick={() => setAcao({ tipo: "recobranca", linha: l, obrigatoria: true })}>Recobrança</Button>
                 </div>
               ) : undefined} />
           </section>
@@ -93,8 +94,8 @@ function Classificacao() {
       )}
       {acao?.tipo === "pagamento" && <PagamentoDialog alvo={alvoDe(acao.linha)} fechar={() => setAcao(null)} />}
       {acao?.tipo === "recurso" && <RecursoDialog alvo={alvoDe(acao.linha)} fechar={() => setAcao(null)} />}
-      {acao?.tipo === "naopago" && <NaoPagoDialog alvo={alvoDe(acao.linha)} obrigatoria={!!acao.obrigatoria} fechar={() => setAcao(null)} />}
-      {lote && <LoteNaoPago linhas={marcados} fechar={() => { setLote(false); setSel(new Set()); }} />}
+      {acao?.tipo === "recobranca" && <EnviarRecobrancaDialog alvo={alvoDe(acao.linha)} obrigatoria={!!acao.obrigatoria} fechar={() => setAcao(null)} />}
+      {lote && <LoteRecobranca linhas={marcados} fechar={() => { setLote(false); setSel(new Set()); }} />}
     </>
   );
 }
@@ -148,33 +149,33 @@ function Tabela({ linhas, vazio, csv, acoes, extra, selecao }: {
   );
 }
 
-function LoteNaoPago({ linhas, fechar }: { linhas: LinhaGru[]; fechar: () => void }) {
+function LoteRecobranca({ linhas, fechar }: { linhas: LinhaGru[]; fechar: () => void }) {
   const qc = useQueryClient();
   const [obs, setObs] = useState("");
   const [res, setRes] = useState<ResultadoLote | null>(null);
   const executar = useMutation({
-    mutationFn: () => classificarNaoPagoLoteFn({ data: { processoIds: linhas.map((l) => l.processo_id), obs } }),
-    onSuccess: async (r) => { setRes(r); await qc.invalidateQueries(); if (!r.falhas.length) { toast.success(`${r.feitos} processo(s) classificado(s) como não pago`); fechar(); } },
+    mutationFn: () => enviarRecobrancaLoteFn({ data: { processoIds: linhas.map((l) => l.processo_id), obs } }),
+    onSuccess: async (r) => { setRes(r); await qc.invalidateQueries(); if (!r.falhas.length) { toast.success(`${r.feitos} processo(s) enviado(s) à recobrança`); fechar(); } },
     onError: (e) => toast.error(erroMsg(e)),
   });
   return (
     <Dialog open onOpenChange={(o) => !o && !executar.isPending && fechar()}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Classificar {linhas.length} processo(s) como não pago</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Enviar {linhas.length} processo(s) à recobrança</DialogTitle></DialogHeader>
         {res ? (
           <>
-            <p className="text-sm">{res.feitos} classificado(s); {res.falhas.length} não pôde(ram) avançar:</p>
+            <p className="text-sm">{res.feitos} enviado(s); {res.falhas.length} não pôde(ram) avançar:</p>
             <ul className="tabela-rolavel space-y-1 rounded border p-2 text-sm">{res.falhas.map((f) => <li key={f.numero}><span className="num-processo">{f.numero}</span> — {f.motivo}</li>)}</ul>
             <DialogFooter><Button onClick={fechar}>Fechar</Button></DialogFooter>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">Só GRUs já vencidas e sem pagamento são classificadas; as demais são listadas no final. Os processos entram na listagem de dívida ativa para recobrança.</p>
+            <p className="text-sm text-muted-foreground">Só GRUs já vencidas e sem pagamento entram; as demais são listadas no final. Os processos vão para o repositório de recobrança do mês.</p>
             <ul className="tabela-rolavel max-h-48 space-y-0.5 rounded border p-2 text-sm">{linhas.map((l) => <li key={l.processo_id}><span className="num-processo">{l.numero}</span> · GRU {l.numero_gru} · {brl(l.valor)}</li>)}</ul>
             <Textarea rows={2} aria-label="Observação" placeholder="Observação (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} />
             <DialogFooter>
               <Button variant="outline" disabled={executar.isPending} onClick={fechar}>Cancelar</Button>
-              <Button disabled={executar.isPending} onClick={() => executar.mutate()}>{executar.isPending ? "Processando…" : `Classificar ${linhas.length}`}</Button>
+              <Button disabled={executar.isPending} onClick={() => executar.mutate()}>{executar.isPending ? "Processando…" : `Enviar ${linhas.length}`}</Button>
             </DialogFooter>
           </>
         )}

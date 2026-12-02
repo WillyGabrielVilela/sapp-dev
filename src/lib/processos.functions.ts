@@ -11,6 +11,7 @@ export const listarProcessosFn = createServerFn({ method: "GET" })
     exigirPapel(context.sessao, ...PAPEIS_SETORES); // admin gerencia o sistema, mas não vê dados dos processos
     return comUsuario(context.sessao.id, async (c) => {
       await c.query("select encerrar_prazos_vencidos()"); // prazo vencido sem defesa segue sozinho
+      await c.query("select enviar_recobrancas_vencidas()"); // GRU vencida e não paga há N dias entra na recobrança
       return (await c.query<Processo>("select * from processos order by updated_at desc")).rows;
     });
   });
@@ -24,6 +25,7 @@ export const obterProcessoFn = createServerFn({ method: "GET" })
     exigirPapel(context.sessao, ...PAPEIS_SETORES);
     return comUsuario(context.sessao.id, async (c) => {
       await c.query("select encerrar_prazos_vencidos()");
+      await c.query("select enviar_recobrancas_vencidas()");
       const p = (await c.query<Processo>("select * from processos where id = $1", [data.id])).rows[0];
       if (!p) return null;
       // registro de consulta (LGPD): uma linha por abertura da página de detalhe

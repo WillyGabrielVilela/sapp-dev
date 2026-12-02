@@ -24,6 +24,7 @@ import { Route as AuthenticatedJulgamentoRouteImport } from './routes/_authentic
 import { Route as AuthenticatedJuridicoRouteImport } from './routes/_authenticated/juridico'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedParametrosRouteImport } from './routes/_authenticated/parametros'
+import { Route as AuthenticatedRecobrancaRouteImport } from './routes/_authenticated/recobranca'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedEspelhoGruProcessoIdRouteImport } from './routes/_authenticated/espelho-gru.$processoId'
 import { Route as AuthenticatedListasSaidaIdRouteImport } from './routes/_authenticated/listas-saida.$id'
@@ -106,6 +107,11 @@ const AuthenticatedParametrosRoute = AuthenticatedParametrosRouteImport.update({
   path: '/parametros',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedRecobrancaRoute = AuthenticatedRecobrancaRouteImport.update({
+  id: '/recobranca',
+  path: '/recobranca',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/juridico': typeof AuthenticatedJuridicoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/parametros': typeof AuthenticatedParametrosRoute
+  '/recobranca': typeof AuthenticatedRecobrancaRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
   '/listas-saida/$id': typeof AuthenticatedListasSaidaIdRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/juridico': typeof AuthenticatedJuridicoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/parametros': typeof AuthenticatedParametrosRoute
+  '/recobranca': typeof AuthenticatedRecobrancaRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
   '/listas-saida/$id': typeof AuthenticatedListasSaidaIdRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/_authenticated/juridico': typeof AuthenticatedJuridicoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/parametros': typeof AuthenticatedParametrosRoute
+  '/_authenticated/recobranca': typeof AuthenticatedRecobrancaRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
   '/_authenticated/listas-saida/$id': typeof AuthenticatedListasSaidaIdRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/juridico'
     | '/painel'
     | '/parametros'
+    | '/recobranca'
     | '/usuarios'
     | '/espelho-gru/$processoId'
     | '/listas-saida/$id'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/juridico'
     | '/painel'
     | '/parametros'
+    | '/recobranca'
     | '/usuarios'
     | '/espelho-gru/$processoId'
     | '/listas-saida/$id'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated/juridico'
     | '/_authenticated/painel'
     | '/_authenticated/parametros'
+    | '/_authenticated/recobranca'
     | '/_authenticated/usuarios'
     | '/_authenticated/espelho-gru/$processoId'
     | '/_authenticated/listas-saida/$id'
@@ -369,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedParametrosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recobranca': {
+      id: '/_authenticated/recobranca'
+      path: '/recobranca'
+      fullPath: '/recobranca'
+      preLoaderRoute: typeof AuthenticatedRecobrancaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/usuarios': {
       id: '/_authenticated/usuarios'
       path: '/usuarios'
@@ -413,6 +432,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedJuridicoRoute: typeof AuthenticatedJuridicoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedParametrosRoute: typeof AuthenticatedParametrosRoute
+  AuthenticatedRecobrancaRoute: typeof AuthenticatedRecobrancaRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedEspelhoGruProcessoIdRoute: typeof AuthenticatedEspelhoGruProcessoIdRoute
   AuthenticatedListasSaidaIdRoute: typeof AuthenticatedListasSaidaIdRoute
@@ -432,6 +452,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedJuridicoRoute: AuthenticatedJuridicoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedParametrosRoute: AuthenticatedParametrosRoute,
+  AuthenticatedRecobrancaRoute: AuthenticatedRecobrancaRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedEspelhoGruProcessoIdRoute:
     AuthenticatedEspelhoGruProcessoIdRoute,

@@ -27,7 +27,9 @@ export type Situacao =
   | "gru_gerada"
   | "pago"
   | "em_recurso"
-  | "nao_pago";
+  | "nao_pago"
+  | "em_recobranca"
+  | "divida_ativa";
 
 export type TipoEvento =
   | "IMPORTADO"
@@ -51,7 +53,9 @@ export type TipoEvento =
   | "GRU_REGISTRADA"
   | "PAGAMENTO_REGISTRADO"
   | "RECURSO_REGISTRADO"
-  | "CLASSIFICADO_NAO_PAGO";
+  | "CLASSIFICADO_NAO_PAGO"
+  | "ENVIADO_RECOBRANCA"
+  | "ENVIADO_DIVIDA_ATIVA";
 
 export type CanalNotificacao = "correios" | "veiculo_ipem" | "whatsapp" | "doe" | "em_maos"; // novas listas: só correios e veiculo_ipem
 export type OrigemAutuante = "IPEM" | "LABOR";
@@ -194,7 +198,8 @@ export type Julgamento = {
   julgado_em: string;
   assinado_por: string | null;
   assinado_em: string | null;
-  assinatura_data: string | null; // data em que o Presidente assinou (informada pelo homologador)
+  assinatura_data: string | null; // legado (etapa extinta)
+  homologacao_data: string | null; // data em que o Presidente homologou (informada pelo homologador)
   homologado_por: string | null;
   homologado_em: string | null;
 };
@@ -235,3 +240,6 @@ export type LinhaGru = {
   atualizado_em: string;
 };
 export type Parametro = { chave: string; valor: string };
+
+/** Linha do repositório mensal de recobrança. */
+export type LinhaRecobranca = LinhaGru & { elegivel_em: string; ano: number; mes: number; automatica: boolean };

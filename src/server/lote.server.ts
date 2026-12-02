@@ -7,7 +7,7 @@ import type { ResultadoLote } from "@/lib/tipos";
 export async function executarLote(
   usuarioId: string,
   ids: string[],
-  fn: "homologar_processo" | "assinar_presidente" | "classificar_nao_pago",
+  fn: "homologar_processo" | "enviar_recobranca" | "encaminhar_divida_ativa",
   obs: string,
   data?: string,
 ): Promise<ResultadoLote> {
@@ -18,7 +18,7 @@ export async function executarLote(
     for (const [i, id] of unicos.entries()) {
       await c.query(`savepoint lote_${i}`);
       try {
-        if (fn === "assinar_presidente") await c.query("select assinar_presidente($1, $2, $3::date)", [id, obs, data ?? null]);
+        if (fn === "homologar_processo") await c.query("select homologar_processo($1, $2, $3::date)", [id, obs, data ?? null]);
         else await c.query(`select ${fn}($1, $2)`, [id, obs]);
         await c.query(`release savepoint lote_${i}`);
         feitos++;

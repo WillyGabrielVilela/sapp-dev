@@ -1,7 +1,7 @@
 import type { Coluna } from "./csv";
 import { formatarDocumento } from "./documento";
 import { CANAL, dataBR, RESULTADO, SETOR, SITUACAO } from "./rotulos";
-import type { ItemLista, LinhaGru, Processo } from "./tipos";
+import type { ItemLista, LinhaGru, LinhaRecobranca, Processo } from "./tipos";
 
 const doc = (v: string | null) => (v ? formatarDocumento(v) : "");
 
@@ -51,4 +51,13 @@ export const COLUNAS_LISTA: Coluna<ItemLista>[] = [
   { titulo: "Desfecho", valor: (i) => RESULTADO[i.resultado] },
   { titulo: "Data do desfecho", valor: (i) => (i.data_resultado ? dataBR(i.data_resultado) : "") },
   { titulo: "Código de rastreio", valor: (i) => i.codigo_rastreio },
+];
+
+export const COLUNAS_RECOBRANCA: Coluna<LinhaRecobranca>[] = [
+  { titulo: "Mês do repositório", valor: (l) => `${String(l.mes).padStart(2, "0")}/${l.ano}` },
+  { titulo: "Entrada", valor: (l) => (l.automatica ? "Automática" : "Manual") },
+  { titulo: "Elegível em", valor: (l) => dataBR(l.elegivel_em) },
+  ...COLUNAS_GRU.slice(0, 4),
+  { titulo: "Situação atual", valor: (l) => SITUACAO[l.situacao] },
+  ...COLUNAS_GRU.slice(5, 12),
 ];

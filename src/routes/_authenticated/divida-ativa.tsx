@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/divida-ativa")({
-  head: () => ({ meta: [{ title: "Dívida ativa — listagem para recobrança | SAPP" }, { name: "description", content: "Processos com GRU não paga, em listagem de dívida ativa para recobrança." }] }),
+  head: () => ({ meta: [{ title: "Dívida ativa | SAPP" }, { name: "description", content: "Processos encaminhados à dívida ativa depois da recobrança." }] }),
   component: DividaAtiva,
 });
 
@@ -33,18 +33,18 @@ function DividaAtiva() {
   if (!sessao) return null;
   if (!habilitado) return <SemPermissao />;
   const t = busca.trim().toLocaleLowerCase("pt-BR");
-  const linhas = todas.filter((l) => l.situacao === "nao_pago").filter((l) => !t || l.numero.includes(t) || (l.numero_ai ?? "").includes(t) || l.numero_gru.toLowerCase().includes(t) || (l.proprietario ?? "").toLocaleLowerCase("pt-BR").includes(t));
+  const linhas = todas.filter((l) => l.situacao === "divida_ativa").filter((l) => !t || l.numero.includes(t) || (l.numero_ai ?? "").includes(t) || l.numero_gru.toLowerCase().includes(t) || (l.proprietario ?? "").toLocaleLowerCase("pt-BR").includes(t));
   const total = linhas.reduce((s, l) => s + Number(l.valor), 0);
   return (
     <>
       <div className="print:hidden">
-        <Cabecalho titulo="Dívida ativa — listagem para recobrança" sub={`${linhas.length} processo(s) · total ${brl(total)}`}>
+        <Cabecalho titulo="Dívida ativa" sub={`${linhas.length} processo(s) · total ${brl(total)}`}>
           <Button variant="outline" onClick={() => exportarCsv(linhas)} disabled={!linhas.length}><Download /> Exportar CSV</Button>
           <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimir</Button>
         </Cabecalho>
         <Input className="mb-4 max-w-xl" aria-label="Buscar" placeholder="Buscar por processo, AI, GRU ou autuado" value={busca} onChange={(e) => setBusca(e.target.value)} />
       </div>
-      <div className="mb-2 hidden print:block"><div className="text-base font-bold">IPEM-PE · Dívida ativa — listagem para recobrança · {dataBR(hojeISO())}</div></div>
+      <div className="mb-2 hidden print:block"><div className="text-base font-bold">IPEM-PE · Dívida ativa · {dataBR(hojeISO())}</div></div>
       {isLoading ? <p className="text-muted-foreground">Carregando…</p> : !linhas.length ? <p className="border-t py-4 text-sm text-muted-foreground">Nenhum processo na listagem.</p> : (
         <div className="tabela-rolavel rounded-md border">
           <table className="w-full text-left text-sm print:text-xs">

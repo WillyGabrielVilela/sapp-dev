@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Banknote, FileWarning } from "lucide-react";
+import { Banknote, CalendarRange, FileWarning } from "lucide-react";
 import { useSessao } from "@/lib/auth";
 import { listarProcessosFn } from "@/lib/processos.functions";
 import { minhasEspeciesFn } from "@/lib/julgamento.functions";
@@ -27,8 +27,9 @@ function Advogados() {
   const fora = aJulgar.filter((p) => !p.especie || (minhas.length > 0 && !minhas.includes(p.especie)));
   return (
     <>
-      <Cabecalho titulo="Jurídico — Advogados" sub="Julgar, atribuir a multa e registrar a GRU. Depois: classificar a GRU (pago, em recurso, não pago).">
+      <Cabecalho titulo="Jurídico — Advogados" sub="Julgar, atribuir a multa e registrar a GRU. Depois: classificar a GRU (pago, em recurso) e acompanhar a recobrança e a dívida ativa.">
         <Button asChild variant="outline"><Link to="/classificacao-gru"><Banknote /> Classificação das GRUs</Link></Button>
+        <Button asChild variant="outline"><Link to="/recobranca"><CalendarRange /> Recobrança</Link></Button>
         <Button asChild variant="outline"><Link to="/divida-ativa"><FileWarning /> Dívida ativa</Link></Button>
       </Cabecalho>
       {error ? <p role="alert" className="text-destructive">Não foi possível carregar os processos.</p> : isLoading ? <p className="text-muted-foreground">Carregando processos…</p> : (
@@ -40,8 +41,8 @@ function Advogados() {
             </p>
           )}
           <TabelaProcessos titulo={`A julgar · ${minhas.length ? `espécies ${minhas.join(", ")}` : "todas as espécies"}`} itens={meus} botao="Julgar" csv="a-julgar" />
-          <TabelaProcessos titulo="A gerar a GRU (assinados pelo Presidente)" itens={por("assinado_presidente")} botao="Registrar GRU" csv="a-gerar-gru" />
-          <TabelaProcessos titulo="Julgados · em homologação ou aguardando o registro da assinatura (acompanhamento)" itens={por("julgado", "homologado")} botao="Abrir" csv="julgados-em-homologacao" />
+          <TabelaProcessos titulo="A gerar a GRU (homologados)" itens={por("homologado", "assinado_presidente")} botao="Registrar GRU" csv="a-gerar-gru" />
+          <TabelaProcessos titulo="Julgados · aguardando homologação (acompanhamento)" itens={por("julgado")} botao="Abrir" csv="julgados-em-homologacao" />
         </div>
       )}
     </>
