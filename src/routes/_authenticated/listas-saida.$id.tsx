@@ -61,7 +61,7 @@ function ListaSaidaPagina() {
           <thead className="bg-muted text-xs text-muted-foreground print:bg-transparent print:text-black">
             <tr>
               <th className="px-2 py-2">Nº</th><th className="px-2 py-2">Processo</th><th className="px-2 py-2">AI</th>
-              <th className="px-2 py-2">Razão social (nome fantasia)</th><th className="px-2 py-2">CPF/CNPJ</th><th className="px-2 py-2">Bairro</th>
+              <th className="px-2 py-2">Razão social (nome fantasia)</th><th className="px-2 py-2">CPF/CNPJ</th><th className="px-2 py-2">Município / bairro</th>
               {correios && <th className="px-2 py-2">Código de rastreio</th>}<th className="px-2 py-2">Entregue em</th><th className="px-2 py-2 print:hidden">Desfecho</th>
             </tr>
           </thead>
@@ -73,7 +73,7 @@ function ListaSaidaPagina() {
                 <td className="px-2 py-2">{i.numero_ai ?? "—"}</td>
                 <td className="px-2 py-2">{i.proprietario ?? "—"}{i.nome_fantasia ? ` (${i.nome_fantasia})` : ""}</td>
                 <td className="whitespace-nowrap px-2 py-2">{formatarDocumento(i.documento_autuado)}</td>
-                <td className="px-2 py-2">{i.bairro ?? "—"}</td>
+                <td className="px-2 py-2">{i.municipio ?? "—"}{i.bairro ? ` · ${i.bairro}` : ""}</td>
                 {correios && <td className="whitespace-nowrap px-2 py-2"><CodigoRastreio item={i} editavel={editavel} /></td>}
                 <td className="min-w-32 px-2 py-2">
                   {i.resultado === "pendente"

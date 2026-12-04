@@ -125,3 +125,13 @@ Dados antigos foram ajustados: processos que estavam "homologado" ou "assinado" 
 - Página **Recobrança (mês a mês)**: 12 cartões (jan–dez) por ano com entradas, em aberto, pagos, dívida ativa e valor em aberto; tabela do mês; CSV do mês e do ano.
 - O antigo "não pago" foi migrado para a recobrança.
 Hipóteses a validar: o mês do repositório é o do vencimento + N dias; recurso suspende a entrada automática; "5 dias" = a partir do 5º dia após o vencimento.
+
+---
+
+# Município e bairro (migração 0014)
+
+No protocolo (e em *Editar dados de notificação*) o Jurídico administrativo informa o **município de Pernambuco**, escolhido numa lista fechada (os **185 municípios**, base do IBGE, com busca por digitação). Se o município for da **Região Metropolitana do Recife**, o **bairro é obrigatório**; fora dela, o bairro não se registra (o campo some). O município é obrigatório no protocolo.
+- A RMR são **14 municípios**: Abreu e Lima, Araçoiaba, Cabo de Santo Agostinho, Camaragibe, Igarassu, Ilha de Itamaracá, Ipojuca, Itapissuma, Jaboatão dos Guararapes, Moreno, Olinda, Paulista, Recife e São Lourenço da Mata. **Goiana saiu da RMR** pela Lei Complementar estadual 426/2020 (conferido em notícias e no IBGE). A lista é o parâmetro `municipios_rmr`, ajustável pelo administrador em *Parâmetros*.
+- Trocar o município limpa o bairro quando o novo não é da RMR; mudanças ficam no histórico.
+- Aparece na tela do processo, nas filas do Jurídico, na lista de saída (impressa e CSV) e nos CSV de processos.
+- Processos protocolados antes desta versão ficam com município "Não informado" até alguém abrir *Editar dados de notificação*.

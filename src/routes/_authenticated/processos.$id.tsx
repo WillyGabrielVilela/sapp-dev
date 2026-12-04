@@ -111,7 +111,8 @@ function DetalheProcesso() {
                     ["Protocolo do Jurídico", `${p.protocolo_juridico} · ${dataBR(p.protocolado_em, true)}`],
                     ["Nº do AI (auto de infração)", p.numero_ai ?? "Não informado"],
                     ["CPF/CNPJ do autuado", formatarDocumento(p.documento_autuado)],
-                    ["Nome fantasia · Bairro", `${p.nome_fantasia ?? "—"} · ${p.bairro ?? "—"}`],
+                    ["Nome fantasia", p.nome_fantasia ?? "—"],
+                    ["Município · bairro", `${p.municipio ?? "Não informado"}${p.bairro ? ` · ${p.bairro}` : ""}`],
                   ]
                 : []),
               ...(p.ciencia_em ? [["Ciência da notificação", dataBR(p.ciencia_em)], ["Prazo de defesa até", dataBR(p.vencimento_defesa)]] : []),
@@ -276,7 +277,7 @@ function proxima(p: { situacao: string; digitalizado_em: string | null; fiscal_i
     }
     case "pronto_juridico": return "CPMA: encaminhar ao Jurídico.";
     case "aguardando_juridico": return "O Jurídico deve confirmar o recebimento.";
-    case "recebido_juridico": return "Jurídico: protocolar o processo (informar AI, CPF/CNPJ, nome fantasia e bairro).";
+    case "recebido_juridico": return "Jurídico: protocolar o processo (informar AI, CPF/CNPJ, nome fantasia, município e, na RMR, o bairro).";
     case "protocolado_juridico": return "Jurídico: incluir em uma lista de saída para notificar o autuado.";
     case "notificacao_enviada": return "Jurídico: registrar a entrega (data e quem recebeu) ou o motivo de não entrega. O prazo de defesa só corre depois disso.";
     case "notificacao_frustrada": return "Notificação não entregue. Corrija os dados se preciso e inclua em nova lista de saída (outro canal, se for o caso).";

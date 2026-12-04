@@ -95,7 +95,7 @@ function FilaTabela({ fila, visiveis, papeis }: { fila: Fila; visiveis: Processo
       <div className="tabela-rolavel rounded-md border"><table className="w-full text-left text-sm">
         <thead className="bg-muted text-muted-foreground"><tr>
           {fila.seleciona && <th className="w-10 p-3"><input type="checkbox" aria-label="Selecionar todos" checked={marcados.length === visiveis.length} onChange={(e) => setSel(e.target.checked ? new Set(visiveis.map((p) => p.id)) : new Set())} /></th>}
-          <th className="p-3">Processo</th><th className="p-3">AI</th><th className="p-3">Autuado</th><th className="p-3">Bairro</th><th className="p-3">Situação</th><th className="p-3">Providência</th></tr></thead>
+          <th className="p-3">Processo</th><th className="p-3">AI</th><th className="p-3">Autuado</th><th className="p-3">Município / bairro</th><th className="p-3">Situação</th><th className="p-3">Providência</th></tr></thead>
         <tbody>{visiveis.map((p) => {
           const { receber } = acoesJuridico(p, papeis);
           return <tr key={p.id} className="border-t">
@@ -103,7 +103,7 @@ function FilaTabela({ fila, visiveis, papeis }: { fila: Fila; visiveis: Processo
             <td className="p-3"><Link to="/processos/$id" params={{ id: p.id }} search={{ area: "juridico" }} className="num-processo whitespace-nowrap text-primary hover:underline">{p.numero}</Link></td>
             <td className="p-3">{p.numero_ai ?? "—"}</td>
             <td className="p-3">{p.proprietario ?? "—"}</td>
-            <td className="p-3">{p.bairro ?? "—"}</td>
+            <td className="p-3">{p.municipio ?? "—"}{p.bairro ? ` · ${p.bairro}` : ""}</td>
             <td className="p-3"><Badge variant="secondary">{SITUACAO[p.situacao]}</Badge>{p.vencimento_defesa && p.situacao === "aguardando_defesa" ? <span className="ml-2 text-xs text-muted-foreground">até {dataBR(p.vencimento_defesa)}</span> : null}</td>
             <td className="p-3"><Button asChild variant={receber ? "default" : "outline"} size="sm"><Link to="/processos/$id" params={{ id: p.id }} search={{ area: "juridico" }}>{receber ? <Inbox /> : <Eye />}{fila.botao(p)}</Link></Button></td>
           </tr>;

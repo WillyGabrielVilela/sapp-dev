@@ -34,3 +34,8 @@
 - [x] Homologação em etapa única (sem exigir outra pessoa); recobrança automática com repositório mensal; dívida ativa como etapa seguinte.
 - [ ] Acompanhamento das tentativas de recobrança (contatos, cartas) dentro de cada processo.
 - [ ] Gamificação do julgamento (metas) — desenho em discussão.
+
+## Endereço
+- [x] Município de PE (lista IBGE) e bairro só na RMR.
+- [ ] Preenchimento automático do endereço pelo CNPJ (consulta externa) — avaliar.
+- [ ] Preencher o município dos processos já protocolados.

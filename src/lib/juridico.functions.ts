@@ -10,6 +10,7 @@ const DADOS = {
   numeroAi: z.string().max(20),
   documento: z.string().max(30),
   nomeFantasia: z.string().max(200),
+  municipio: z.string().max(100),
   bairro: z.string().max(100),
 };
 
@@ -20,8 +21,8 @@ export const protocolarFn = createServerFn({ method: "POST" })
     const { comUsuario } = await import("@/server/db.server");
     return comUsuario(context.sessao.id, async (c) =>
       (
-        await c.query<{ p: string }>("select protocolar_processo($1, $2, $3, $4, $5, $6) as p", [
-          data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.bairro, data.obs,
+        await c.query<{ p: string }>("select protocolar_processo($1, $2, $3, $4, $5, $6, $7) as p", [
+          data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.municipio, data.bairro, data.obs,
         ])
       ).rows[0]!.p,
     );
@@ -33,7 +34,7 @@ export const atualizarDadosFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select atualizar_dados_notificacao($1, $2, $3, $4, $5)", [data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.bairro]),
+      c.query("select atualizar_dados_notificacao($1, $2, $3, $4, $5, $6)", [data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.municipio, data.bairro]),
     );
     return { ok: true as const };
   });
@@ -82,7 +83,7 @@ export const obterListaFn = createServerFn({ method: "GET" })
       if (!lista) return null;
       const itens = (
         await c.query<ItemLista>(
-          `select n.*, p.numero, p.numero_ai, p.proprietario, p.nome_fantasia, p.documento_autuado, p.bairro
+          `select n.*, p.numero, p.numero_ai, p.proprietario, p.nome_fantasia, p.documento_autuado, p.municipio, p.bairro
              from notificacoes n join processos p on p.id = n.processo_id
             where n.lista_id = $1 order by p.numero`,
           [data.id],
@@ -225,4 +226,15 @@ export const registrarCodigosLoteFn = createServerFn({ method: "POST" })
     const { registrarCodigosEmLote } = await import("@/server/lote.server");
     exigirPapel(context.sessao, "juridico");
     return registrarCodigosEmLote(context.sessao.id, data.listaId, data.linhas);
+  });
+
+/** Lista fechada dos municípios de Pernambuco e quais pertencem à RMR (nesses, o bairro é obrigatório). */
+export const listarMunicipiosFn = createServerFn({ method: "GET" })
+  .middleware([exigirSessao])
+  .handler(async ({ context }): Promise<{ municipios: string[]; rmr: string[] }> => {
+    const { comUsuario } = await import("@/server/db.server");
+    return comUsuario(context.sessao.id, async (c) => ({
+      municipios: (await c.query<{ nome: string }>("select nome from municipios_pe order by nome")).rows.map((r) => r.nome),
+      rmr: (await c.query<{ nome: string }>("select nome from municipios_pe where lower(nome) = any(_municipios_rmr()) order by nome")).rows.map((r) => r.nome),
+    }));
   });

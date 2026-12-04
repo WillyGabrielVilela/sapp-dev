@@ -81,7 +81,8 @@ export type Processo = {
   numero_ai: string | null;
   documento_autuado: string | null;
   nome_fantasia: string | null;
-  bairro: string | null;
+  municipio: string | null; // município de Pernambuco
+  bairro: string | null; // só nos municípios da RMR
   protocolo_juridico: string | null;
   protocolado_em: string | null;
   protocolado_por: string | null;
@@ -182,6 +183,7 @@ export type ItemLista = Notificacao & {
   proprietario: string | null;
   nome_fantasia: string | null;
   documento_autuado: string | null;
+  municipio: string | null;
   bairro: string | null;
 };
 

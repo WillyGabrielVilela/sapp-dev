@@ -88,17 +88,17 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
 
   it("Jurídico: protocolo exige estar recebido, valida AI e não repete AI", async () => {
     const [p1, p2, p3] = ids as [string, string, string];
-    await falha(u["jur"], "select protocolar_processo($1,'3707641','','Loja','Pina')", [p1], /recebido pelo Jurídico/);
+    await falha(u["jur"], "select protocolar_processo($1,'3707641','','Loja','Recife','Pina')", [p1], /recebido pelo Jurídico/);
     for (const p of [p1, p2, p3]) await sql(u["jur"], "select receber_processo($1)", [p]);
-    await falha(u["cpma"], "select protocolar_processo($1,'3707641','','Loja','Pina')", [p1], /Permissão negada/);
-    await falha(u["jur"], "select protocolar_processo($1,'123','','Loja','Pina')", [p1], /7 dígitos/);
-    await falha(u["jur"], "select protocolar_processo($1,'3707641','123','Loja','Pina')", [p1], /CPF deve ter/);
-    const [pr] = await sql<{ p: string }>(u["jur"], "select protocolar_processo($1,'3707641','11.222.333/0001-81','Cacau Show','Pina') as p", [p1]);
+    await falha(u["cpma"], "select protocolar_processo($1,'3707641','','Loja','Recife','Pina')", [p1], /Permissão negada/);
+    await falha(u["jur"], "select protocolar_processo($1,'123','','Loja','Recife','Pina')", [p1], /7 dígitos/);
+    await falha(u["jur"], "select protocolar_processo($1,'3707641','123','Loja','Recife','Pina')", [p1], /CPF deve ter/);
+    const [pr] = await sql<{ p: string }>(u["jur"], "select protocolar_processo($1,'3707641','11.222.333/0001-81','Cacau Show','Recife','Pina') as p", [p1]);
     expect(pr!.p).toMatch(/^JUR-\d{4}-00001$/);
-    await falha(u["jur"], "select protocolar_processo($1,'3707641','','X','Y')", [p2], /já está vinculado ao processo/); // AI repetido
-    const [pr2] = await sql<{ p: string }>(u["jur"], "select protocolar_processo($1,'3707642','529.982.247-25','Soberano','Arruda') as p", [p2]);
+    await falha(u["jur"], "select protocolar_processo($1,'3707641','','X','Recife','Y')", [p2], /já está vinculado ao processo/); // AI repetido
+    const [pr2] = await sql<{ p: string }>(u["jur"], "select protocolar_processo($1,'3707642','529.982.247-25','Soberano','Recife','Arruda') as p", [p2]);
     expect(pr2!.p).toMatch(/-00002$/);
-    await sql(u["jur"], "select protocolar_processo($1,null,null,null,null)", [p3]); // AI opcional
+    await sql(u["jur"], "select protocolar_processo($1,null,null,null,'Caruaru',null)", [p3]); // AI opcional; fora da RMR não há bairro
     await falha(u["jur"], "select devolver_processo($1,'devolvendo agora')", [p1], /não pode ser devolvido/);
   });
 
@@ -497,6 +497,38 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
     expect(rastro).toEqual({ valor_antigo: "AB123456789BR", valor_novo: "CD987654321BR" });
   });
 
+  it("município de Pernambuco; bairro só na RMR (lista é parâmetro)", async () => {
+    expect((await sql<{ n: number }>(null, "select count(*)::int as n from municipios_pe"))[0]!.n).toBe(185);
+    expect((await sql<{ n: number }>(null, "select cardinality(_municipios_rmr())::int as n"))[0]!.n).toBe(14); // Goiana saiu da RMR (LC 426/2020)
+    const mk = async (n: number) => (await sql<{ id: string }>(null, "insert into processos (numero, especie, setor_atual, situacao) values ($1,'CT','JURIDICO','recebido_juridico') returning id", [num(1100 + n)]))[0]!.id;
+    const [a, b, c, d] = [await mk(1), await mk(2), await mk(3), await mk(4)];
+    const P = "select protocolar_processo($1,null,null,null,$2,$3)";
+    await falha(u["jur"], P, [a, null, null], /Informe o município/);
+    await falha(u["jur"], P, [a, "Atlantis", "Centro"], /não existe na lista/);
+    await falha(u["jur"], P, [a, "Olinda", null], /Informe o bairro.*Olinda.*Região Metropolitana/); // RMR exige bairro
+    await falha(u["jur"], P, [a, "Olinda", "   "], /Informe o bairro/);
+    await sql(u["jur"], P, [a, "olinda", "Carmo"]); // aceita sem diferenciar maiúsculas e grava o nome oficial
+    await sql(u["jur"], P, [b, "Goiana", "Centro"]); // fora da RMR: bairro não é registrado
+    const [la, lb] = await sql<{ municipio: string; bairro: string | null }>(null, "select municipio, bairro from processos where id = any($1::uuid[]) order by numero", [[a, b]]);
+    expect(la).toEqual({ municipio: "Olinda", bairro: "Carmo" });
+    expect(lb).toEqual({ municipio: "Goiana", bairro: null });
+    // corrigir o município limpa o bairro e deixa rastro
+    const U = "select atualizar_dados_notificacao($1,null,null,null,$2,$3)";
+    await sql(u["jur"], U, [a, "Caruaru", "Centro"]);
+    expect((await sql<{ municipio: string; bairro: string | null }>(null, "select municipio, bairro from processos where id = $1", [a]))[0]).toEqual({ municipio: "Caruaru", bairro: null });
+    const rastro = await sql<{ campo: string }>(null, "select campo from correcoes where processo_id = $1 order by id", [a]);
+    expect(rastro.map((x) => x.campo)).toEqual(["municipio", "bairro"]);
+    // a lista da RMR é parâmetro do administrador
+    await falha(u["adv"], "select definir_parametro('municipios_rmr','Recife')", [], /Permissão negada/);
+    await falha(u["admin"], "select definir_parametro('municipios_rmr','Recife,Atlantis')", [], /inexistente/);
+    await falha(u["admin"], "select definir_parametro('municipios_rmr','')", [], /ao menos um/);
+    await sql(u["admin"], "select definir_parametro('municipios_rmr','goiana, recife')");
+    await falha(u["jur"], P, [c, "Goiana", null], /Informe o bairro/); // agora Goiana pertence à lista
+    await sql(u["jur"], P, [c, "Goiana", "Centro"]);
+    await sql(u["jur"], P, [d, "Olinda", null]); // Olinda saiu da lista → bairro não se exige
+    await sql(u["admin"], "select definir_parametro('municipios_rmr','Abreu e Lima,Araçoiaba,Cabo de Santo Agostinho,Camaragibe,Igarassu,Ilha de Itamaracá,Ipojuca,Itapissuma,Jaboatão dos Guararapes,Moreno,Olinda,Paulista,Recife,São Lourenço da Mata')");
+  });
+
   it("histórico é imutável e inclui toda a trilha", async () => {
     await expect(pool().query("update eventos set observacao = 'x'")).rejects.toThrow(/não podem ser editados/);
     await expect(pool().query("delete from eventos")).rejects.toThrow(/não podem ser editados/);
@@ -506,7 +538,7 @@ describe.skipIf(!habilitado)("fluxo CCA → CPMA → Jurídico (PostgreSQL real)
   });
 
   it("papéis: admin não é setor; usuário sem papel não opera", async () => {
-    await falha(u["admin"], "select protocolar_processo($1,null,null,null,null)", [ids[0]], /Permissão negada/);
+    await falha(u["admin"], "select protocolar_processo($1,null,null,null,null,null)", [ids[0]], /Permissão negada/);
     await expect(sql(null, "select listar_usuarios()")).resolves.toEqual([]); // sem usuário logado, nada
     const lista2 = await sql(u["admin"], "select id, nome, email, papeis::text[] as papeis from listar_usuarios()");
     expect((lista2 as { papeis: unknown }[]).every((x) => Array.isArray(x.papeis))).toBe(true); // regressão: enum[] chegava como "{admin}"

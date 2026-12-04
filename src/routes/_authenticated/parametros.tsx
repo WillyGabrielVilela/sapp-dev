@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/parametros")({
 });
 
 const ROTULOS: Record<string, { rotulo: string; dica: string }> = {
+  municipios_rmr: { rotulo: "Municípios da RMR (exigem bairro)", dica: "Nomes completos separados por vírgula. Padrão: os 14 da Região Metropolitana do Recife (Lei Complementar 426/2020; Goiana não faz mais parte). Fora dessa lista, o processo não registra bairro." },
   recobranca_dias: { rotulo: "Dias após o vencimento para entrar na recobrança", dica: "GRU vencida e não paga há esse número de dias cai automaticamente no repositório de recobrança do mês. Padrão: 5." },
   especies_com_origem: { rotulo: "Espécies com origem a classificar (CCA)", dica: "Códigos separados por vírgula. O CCA classifica cada processo dessas espécies como Fiscal IPEM (segue ao CPMA) ou LABOR (direto ao Jurídico). Padrão: CT." },
   desconto_vista_percentual: { rotulo: "Desconto à vista (%)", dica: "Número inteiro de 0 a 90. Padrão: 30." },
