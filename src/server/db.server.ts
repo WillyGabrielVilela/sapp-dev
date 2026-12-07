@@ -37,6 +37,12 @@ export function traduzirErroBanco(e: unknown): Error {
   if (err?.code === "23503") return new Error("Registro relacionado não encontrado");
   if (err?.code === "23514") return new Error("Valor fora do formato permitido");
   if (err?.code && /^22/.test(err.code)) return new Error("Valor inválido");
+  // função/tabela/coluna inexistente = o sistema e o banco estão em versões diferentes (migração aplicada sem
+  // implantar o código novo, ou o contrário). Dizemos isso claramente em vez de um erro genérico.
+  if (err?.code === "42883" || err?.code === "42P01" || err?.code === "42703") {
+    console.error("[pg] versões diferentes entre sistema e banco:", err.message);
+    return new Error("O sistema e o banco de dados estão em versões diferentes. Implante o sistema mais recente e rode `npm run db:migrar` (um sem o outro causa este erro). Recarregue a página depois.");
+  }
   if (e instanceof Error && !err?.code) return e;
   console.error("[pg]", e);
   return new Error("Erro ao acessar o banco de dados");

@@ -11,6 +11,8 @@ import { anteciparPrazoFn, atualizarDadosFn, encerrarPrazoFn, listarMunicipiosFn
 import { documentoValido, normalizarDocumento } from "@/lib/documento";
 import { dataBR, erroMsg } from "@/lib/rotulos";
 import type { Notificacao, Processo } from "@/lib/tipos";
+import { MunicipioCombobox } from "@/components/MunicipioCombobox";
+import { municipioOficial } from "@/lib/municipios";
 import { hojeISO, ResultadoDialog } from "./ResultadoDialog";
 
 type Dialogo = null | "protocolar" | "dados" | "defesa" | "semdefesa" | "resultado";
@@ -70,7 +72,7 @@ function DadosDialog({ titulo, p, protocolo, fechar, depois }: { titulo: string;
     numeroAi: p.numero_ai ?? "", documento: p.documento_autuado ?? "", nomeFantasia: p.nome_fantasia ?? "", municipio: p.municipio ?? "", bairro: p.bairro ?? "", obs: "",
   });
   const { data: lugares } = useQuery({ queryKey: ["municipios-pe"], queryFn: () => listarMunicipiosFn(), staleTime: Infinity });
-  const oficial = lugares?.municipios.find((m) => m.toLowerCase() === v.municipio.trim().toLowerCase());
+  const oficial = municipioOficial(lugares?.municipios ?? [], v.municipio);
   const emRmr = !!oficial && !!lugares?.rmr.includes(oficial);
   const municipioOk = !!oficial;
   const bairroOk = !emRmr || v.bairro.trim().length > 0;
@@ -78,7 +80,7 @@ function DadosDialog({ titulo, p, protocolo, fechar, depois }: { titulo: string;
   const aiOk = v.numeroAi === "" || /^\d{7}$/.test(v.numeroAi.trim());
   const salvar = useMutation({
     mutationFn: async () => {
-      const dados = { processoId: p.id, numeroAi: v.numeroAi.trim(), documento: normalizarDocumento(v.documento), nomeFantasia: v.nomeFantasia, municipio: v.municipio.trim(), bairro: emRmr ? v.bairro : "" };
+      const dados = { processoId: p.id, numeroAi: v.numeroAi.trim(), documento: normalizarDocumento(v.documento), nomeFantasia: v.nomeFantasia, municipio: oficial ?? v.municipio.trim(), bairro: emRmr ? v.bairro : "" };
       if (protocolo) return protocolarFn({ data: { ...dados, obs: v.obs } });
       await atualizarDadosFn({ data: dados });
       return null;
@@ -102,16 +104,13 @@ function DadosDialog({ titulo, p, protocolo, fechar, depois }: { titulo: string;
         <Label htmlFor="fantasia">Nome fantasia (nome da fachada)</Label>
         <Input id="fantasia" value={v.nomeFantasia} onChange={(e) => setV({ ...v, nomeFantasia: e.target.value })} />
         <Label htmlFor="municipio">Município (Pernambuco)</Label>
-        <Input id="municipio" list="municipios-pe" autoComplete="off" placeholder="Digite para buscar" value={v.municipio} onChange={(e) => setV({ ...v, municipio: e.target.value })} aria-invalid={v.municipio !== "" && !municipioOk} />
-        <datalist id="municipios-pe">{(lugares?.municipios ?? []).map((m) => <option key={m} value={m} />)}</datalist>
-        {v.municipio !== "" && !municipioOk && <p className="text-xs text-destructive">Escolha um município da lista de Pernambuco.</p>}
+        <MunicipioCombobox id="municipio" value={v.municipio} onChange={(m) => setV({ ...v, municipio: m })} municipios={lugares?.municipios ?? []} rmr={lugares?.rmr ?? []} invalido={v.municipio.trim() !== "" && !municipioOk} />
         {emRmr && (
           <>
-            <Label htmlFor="bairro">Bairro (obrigatório: {oficial} pertence à Região Metropolitana do Recife)</Label>
+            <Label htmlFor="bairro">Bairro (obrigatório em {oficial})</Label>
             <Input id="bairro" value={v.bairro} onChange={(e) => setV({ ...v, bairro: e.target.value })} aria-invalid={!bairroOk} />
           </>
         )}
-        {municipioOk && !emRmr && <p className="text-xs text-muted-foreground">Fora da Região Metropolitana do Recife: não se registra bairro.</p>}
         {protocolo && (
           <>
             <Label htmlFor="obs-prot">Observação (opcional)</Label>

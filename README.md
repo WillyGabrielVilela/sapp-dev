@@ -29,6 +29,9 @@ O primeiro usuário cadastrado vira **administrador**. Depois disso o administra
 3. Se usar S3: copie os PDFs (chave = `<sha256>.pdf`) para o novo armazenamento e ajuste `STORAGE_DRIVER`.
 Nada no código muda.
 
+## Atualizar o sistema (importante)
+Sistema e banco andam juntos: **implante o código novo e rode `npm run db:migrar` na mesma atualização**. Algumas migrações removem ou trocam funções do banco (ex.: a 0013 removeu `classificar_nao_pago` e `assinar_presidente`); um código antigo contra um banco já migrado (ou o contrário) falha ao clicar em ações dessas etapas. Quando isso acontece a tela avisa "O sistema e o banco de dados estão em versões diferentes" e o detalhe técnico fica no log do servidor. Se aparecer, confira a versão implantada (na Vercel, o último *deploy*) e se as migrações foram aplicadas no mesmo banco.
+
 ## Arquivos originais (PDF)
 `STORAGE_DRIVER=local` (pasta `STORAGE_LOCAL_DIR`, precisa de volume persistente) ou `s3` (AWS ou compatível; veja `.env.example`). A chave é o SHA-256 do arquivo, recalculado no servidor.
 
