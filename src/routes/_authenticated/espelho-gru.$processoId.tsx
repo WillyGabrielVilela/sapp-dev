@@ -10,7 +10,15 @@ import { Cabecalho, SemPermissao } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/espelho-gru/$processoId")({
-  head: () => ({ meta: [{ title: "Espelho da GRU — SAPP" }, { name: "description", content: "Resumo da GRU de multa para conferência e preenchimento da guia oficial." }] }),
+  head: () => ({
+    meta: [
+      { title: "Espelho da GRU — SAPP" },
+      {
+        name: "description",
+        content: "Resumo da GRU de multa para conferência e preenchimento da guia oficial.",
+      },
+    ],
+  }),
   component: EspelhoGru,
 });
 
@@ -25,7 +33,8 @@ function EspelhoGru() {
   if (!sessao) return null;
   if (!sessao.tem("advogado", "gestao")) return <SemPermissao />;
   if (isLoading) return null;
-  if (!data) return <p className="text-sm text-muted-foreground">GRU não encontrada para este processo.</p>;
+  if (!data)
+    return <p className="text-sm text-muted-foreground">GRU não encontrada para este processo.</p>;
   const { processo: p, gru, parametros } = data;
   const par = (k: string) => parametros.find((x) => x.chave === k)?.valor || "—";
   const linhas: [string, string][] = [
@@ -43,21 +52,40 @@ function EspelhoGru() {
   ];
   return (
     <>
-      <Link to="/processos/$id" params={{ id: p.id }} search={{ area: "juridico" }} className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground print:hidden">
+      <Link
+        to="/processos/$id"
+        params={{ id: p.id }}
+        search={{ area: "juridico" }}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground print:hidden"
+      >
         <ArrowLeft className="size-4" /> Voltar ao processo
       </Link>
       <div className="print:hidden">
-        <Cabecalho titulo="Espelho da GRU" sub="Resumo para conferência e preenchimento da guia oficial">
-          <Button variant="outline" onClick={() => window.print()}><Printer /> Imprimir</Button>
+        <Cabecalho
+          titulo="Espelho da GRU"
+          sub="Resumo para conferência e preenchimento da guia oficial"
+        >
+          <Button variant="outline" onClick={() => window.print()}>
+            <Printer /> Imprimir
+          </Button>
         </Cabecalho>
       </div>
-      <div className="hidden print:block"><div className="mb-2 text-base font-bold">IPEM-PE · Espelho da GRU — processo {p.numero}</div></div>
+      <div className="hidden print:block">
+        <div className="mb-2 text-base font-bold">
+          IPEM-PE · Espelho da GRU — processo {p.numero}
+        </div>
+      </div>
       <dl className="max-w-3xl divide-y rounded-lg border bg-card text-sm print:border-0">
         {linhas.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-3 gap-4 px-4 py-2"><dt className="text-muted-foreground print:text-black">{k}</dt><dd className="col-span-2 font-medium">{v}</dd></div>
+          <div key={k} className="grid grid-cols-3 gap-4 px-4 py-2">
+            <dt className="text-muted-foreground print:text-black">{k}</dt>
+            <dd className="col-span-2 font-medium">{v}</dd>
+          </div>
         ))}
       </dl>
-      <p className="mt-3 max-w-3xl text-xs text-muted-foreground print:text-black">Este espelho não é a guia oficial: serve para conferir os dados registrados no SAPP.</p>
+      <p className="mt-3 max-w-3xl text-xs text-muted-foreground print:text-black">
+        Este espelho não é a guia oficial: serve para conferir os dados registrados no SAPP.
+      </p>
     </>
   );
 }

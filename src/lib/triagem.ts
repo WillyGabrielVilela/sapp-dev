@@ -8,11 +8,18 @@ export function avaliarTriagem(itens: ItemTriagem[], totalRodape: number | null)
   pendentes.forEach((i) => {
     if (i.numero) contagem.set(i.numero, (contagem.get(i.numero) ?? 0) + 1);
   });
-  const invalidos = pendentes.filter((i) => !i.numero || !REGEX_NUMERO.test(i.numero) || !i.abertura || (contagem.get(i.numero) ?? 0) > 1);
+  const invalidos = pendentes.filter(
+    (i) =>
+      !i.numero || !REGEX_NUMERO.test(i.numero) || !i.abertura || (contagem.get(i.numero) ?? 0) > 1,
+  );
   const totalOk = totalRodape === itens.length;
   return {
-    pendentes, contagem, invalidos, totalOk,
+    pendentes,
+    contagem,
+    invalidos,
+    totalOk,
     bloqueado: !totalOk || invalidos.length > 0 || pendentes.length === 0,
-    podeIniciar: pendentes.length > 0 && invalidos.length === 0 && (totalRodape === null || totalOk),
+    podeIniciar:
+      pendentes.length > 0 && invalidos.length === 0 && (totalRodape === null || totalOk),
   };
 }

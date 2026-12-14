@@ -29,7 +29,10 @@ function AuthPage() {
   const [nome, setNome] = useState("");
   const [carregando, setCarregando] = useState(false);
   const queryClient = useQueryClient();
-  const { data: cadastroAberto } = useQuery({ queryKey: ["cadastro-aberto"], queryFn: () => cadastroAbertoFn() });
+  const { data: cadastroAberto } = useQuery({
+    queryKey: ["cadastro-aberto"],
+    queryFn: () => cadastroAbertoFn(),
+  });
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -51,9 +54,11 @@ function AuthPage() {
       <div className="w-full max-w-sm rounded-lg bg-card p-8 shadow-xl">
         <div className="mb-6">
           <div className="text-2xl font-bold tracking-tight text-primary">SAPP</div>
-          <p className="text-sm text-muted-foreground">Sistema de Acompanhamento de Processos — IPEM-PE</p>
+          <p className="text-sm text-muted-foreground">
+            Sistema de Acompanhamento de Processos — IPEM-PE
+          </p>
         </div>
-        {(
+        {
           <form onSubmit={enviar} className="space-y-4">
             {modo === "cadastrar" && (
               <div className="space-y-1.5">
@@ -63,26 +68,39 @@ function AuthPage() {
             )}
             <div className="space-y-1.5">
               <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="senha">Senha</Label>
-              <Input id="senha" type="password" minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} required />
+              <Input
+                id="senha"
+                type="password"
+                minLength={8}
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                required
+              />
             </div>
             <Button type="submit" className="w-full" disabled={carregando}>
               {modo === "entrar" ? "Entrar" : "Criar conta"}
             </Button>
             {(cadastroAberto || modo === "cadastrar") && (
-            <button
-              type="button"
-              className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
-              onClick={() => setModo(modo === "entrar" ? "cadastrar" : "entrar")}
-            >
-              {modo === "entrar" ? "Primeiro acesso? Criar conta" : "Já tenho conta"}
-            </button>
+              <button
+                type="button"
+                className="w-full text-center text-sm text-muted-foreground underline-offset-4 hover:underline"
+                onClick={() => setModo(modo === "entrar" ? "cadastrar" : "entrar")}
+              >
+                {modo === "entrar" ? "Primeiro acesso? Criar conta" : "Já tenho conta"}
+              </button>
             )}
           </form>
-        )}
+        }
       </div>
     </div>
   );

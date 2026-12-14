@@ -33,7 +33,8 @@
 ## Homologação e recobrança
 - [x] Homologação em etapa única (sem exigir outra pessoa); recobrança automática com repositório mensal; dívida ativa como etapa seguinte.
 - [ ] Acompanhamento das tentativas de recobrança (contatos, cartas) dentro de cada processo.
-- [ ] Gamificação do julgamento (metas) — desenho em discussão.
+- [x] Produtividade fase 1: metas coletivas por espécie, histórico de julgamentos, painel individual privado e gerencial (`docs/produtividade.md`).
+- [ ] Produtividade fase 2: tempo estimado/complexidade, metas individuais, conquistas. Fase 3: painel Jurídico × LABOR. Fase 4: distribuição diária.
 
 ## Endereço
 - [x] Município de PE (lista IBGE) e bairro só na RMR.

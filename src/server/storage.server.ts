@@ -24,9 +24,11 @@ function local(): Armazenamento {
     async salvar(chave, dados) {
       validar(chave);
       await mkdir(raiz, { recursive: true });
-      await writeFile(join(raiz, chave), dados, { flag: "wx" }).catch((e: NodeJS.ErrnoException) => {
-        if (e.code !== "EEXIST") throw e; // mesmo hash = mesmo conteúdo
-      });
+      await writeFile(join(raiz, chave), dados, { flag: "wx" }).catch(
+        (e: NodeJS.ErrnoException) => {
+          if (e.code !== "EEXIST") throw e; // mesmo hash = mesmo conteúdo
+        },
+      );
     },
     async ler(chave) {
       validar(chave);
@@ -34,7 +36,10 @@ function local(): Armazenamento {
     },
     async existe(chave) {
       validar(chave);
-      return stat(join(raiz, chave)).then(() => true, () => false);
+      return stat(join(raiz, chave)).then(
+        () => true,
+        () => false,
+      );
     },
   };
 }
@@ -57,7 +62,11 @@ function s3(): Armazenamento {
     async salvar(chave, dados, contentType) {
       validar(chave);
       const { PutObjectCommand } = await import("@aws-sdk/client-s3");
-      await (await cliente()).send(new PutObjectCommand({ Bucket: bucket, Key: chave, Body: dados, ContentType: contentType }));
+      await (
+        await cliente()
+      ).send(
+        new PutObjectCommand({ Bucket: bucket, Key: chave, Body: dados, ContentType: contentType }),
+      );
     },
     async ler(chave) {
       validar(chave);
@@ -68,7 +77,10 @@ function s3(): Armazenamento {
     async existe(chave) {
       validar(chave);
       const { HeadObjectCommand } = await import("@aws-sdk/client-s3");
-      return (await cliente()).send(new HeadObjectCommand({ Bucket: bucket, Key: chave })).then(() => true, () => false);
+      return (await cliente()).send(new HeadObjectCommand({ Bucket: bucket, Key: chave })).then(
+        () => true,
+        () => false,
+      );
     },
   };
 }

@@ -18,12 +18,14 @@ import { Route as AuthenticatedCpmaRouteImport } from './routes/_authenticated/c
 import { Route as AuthenticatedDividaAtivaRouteImport } from './routes/_authenticated/divida-ativa'
 import { Route as AuthenticatedEspeciesRouteImport } from './routes/_authenticated/especies'
 import { Route as AuthenticatedFiscaisRouteImport } from './routes/_authenticated/fiscais'
+import { Route as AuthenticatedGestaoProdutividadeRouteImport } from './routes/_authenticated/gestao-produtividade'
 import { Route as AuthenticatedHomologacaoRouteImport } from './routes/_authenticated/homologacao'
 import { Route as AuthenticatedImportacaoRouteImport } from './routes/_authenticated/importacao'
 import { Route as AuthenticatedJulgamentoRouteImport } from './routes/_authenticated/julgamento'
 import { Route as AuthenticatedJuridicoRouteImport } from './routes/_authenticated/juridico'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as AuthenticatedParametrosRouteImport } from './routes/_authenticated/parametros'
+import { Route as AuthenticatedProdutividadeRouteImport } from './routes/_authenticated/produtividade'
 import { Route as AuthenticatedRecobrancaRouteImport } from './routes/_authenticated/recobranca'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedEspelhoGruProcessoIdRouteImport } from './routes/_authenticated/espelho-gru.$processoId'
@@ -76,6 +78,12 @@ const AuthenticatedFiscaisRoute = AuthenticatedFiscaisRouteImport.update({
   path: '/fiscais',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGestaoProdutividadeRoute =
+  AuthenticatedGestaoProdutividadeRouteImport.update({
+    id: '/gestao-produtividade',
+    path: '/gestao-produtividade',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedHomologacaoRoute =
   AuthenticatedHomologacaoRouteImport.update({
     id: '/homologacao',
@@ -107,6 +115,12 @@ const AuthenticatedParametrosRoute = AuthenticatedParametrosRouteImport.update({
   path: '/parametros',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProdutividadeRoute =
+  AuthenticatedProdutividadeRouteImport.update({
+    id: '/produtividade',
+    path: '/produtividade',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRecobrancaRoute = AuthenticatedRecobrancaRouteImport.update({
   id: '/recobranca',
   path: '/recobranca',
@@ -145,12 +159,14 @@ export interface FileRoutesByFullPath {
   '/divida-ativa': typeof AuthenticatedDividaAtivaRoute
   '/especies': typeof AuthenticatedEspeciesRoute
   '/fiscais': typeof AuthenticatedFiscaisRoute
+  '/gestao-produtividade': typeof AuthenticatedGestaoProdutividadeRoute
   '/homologacao': typeof AuthenticatedHomologacaoRoute
   '/importacao': typeof AuthenticatedImportacaoRoute
   '/julgamento': typeof AuthenticatedJulgamentoRoute
   '/juridico': typeof AuthenticatedJuridicoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/parametros': typeof AuthenticatedParametrosRoute
+  '/produtividade': typeof AuthenticatedProdutividadeRoute
   '/recobranca': typeof AuthenticatedRecobrancaRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
@@ -166,12 +182,14 @@ export interface FileRoutesByTo {
   '/divida-ativa': typeof AuthenticatedDividaAtivaRoute
   '/especies': typeof AuthenticatedEspeciesRoute
   '/fiscais': typeof AuthenticatedFiscaisRoute
+  '/gestao-produtividade': typeof AuthenticatedGestaoProdutividadeRoute
   '/homologacao': typeof AuthenticatedHomologacaoRoute
   '/importacao': typeof AuthenticatedImportacaoRoute
   '/julgamento': typeof AuthenticatedJulgamentoRoute
   '/juridico': typeof AuthenticatedJuridicoRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/parametros': typeof AuthenticatedParametrosRoute
+  '/produtividade': typeof AuthenticatedProdutividadeRoute
   '/recobranca': typeof AuthenticatedRecobrancaRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
@@ -189,12 +207,14 @@ export interface FileRoutesById {
   '/_authenticated/divida-ativa': typeof AuthenticatedDividaAtivaRoute
   '/_authenticated/especies': typeof AuthenticatedEspeciesRoute
   '/_authenticated/fiscais': typeof AuthenticatedFiscaisRoute
+  '/_authenticated/gestao-produtividade': typeof AuthenticatedGestaoProdutividadeRoute
   '/_authenticated/homologacao': typeof AuthenticatedHomologacaoRoute
   '/_authenticated/importacao': typeof AuthenticatedImportacaoRoute
   '/_authenticated/julgamento': typeof AuthenticatedJulgamentoRoute
   '/_authenticated/juridico': typeof AuthenticatedJuridicoRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/_authenticated/parametros': typeof AuthenticatedParametrosRoute
+  '/_authenticated/produtividade': typeof AuthenticatedProdutividadeRoute
   '/_authenticated/recobranca': typeof AuthenticatedRecobrancaRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/espelho-gru/$processoId': typeof AuthenticatedEspelhoGruProcessoIdRoute
@@ -212,12 +232,14 @@ export interface FileRouteTypes {
     | '/divida-ativa'
     | '/especies'
     | '/fiscais'
+    | '/gestao-produtividade'
     | '/homologacao'
     | '/importacao'
     | '/julgamento'
     | '/juridico'
     | '/painel'
     | '/parametros'
+    | '/produtividade'
     | '/recobranca'
     | '/usuarios'
     | '/espelho-gru/$processoId'
@@ -233,12 +255,14 @@ export interface FileRouteTypes {
     | '/divida-ativa'
     | '/especies'
     | '/fiscais'
+    | '/gestao-produtividade'
     | '/homologacao'
     | '/importacao'
     | '/julgamento'
     | '/juridico'
     | '/painel'
     | '/parametros'
+    | '/produtividade'
     | '/recobranca'
     | '/usuarios'
     | '/espelho-gru/$processoId'
@@ -255,12 +279,14 @@ export interface FileRouteTypes {
     | '/_authenticated/divida-ativa'
     | '/_authenticated/especies'
     | '/_authenticated/fiscais'
+    | '/_authenticated/gestao-produtividade'
     | '/_authenticated/homologacao'
     | '/_authenticated/importacao'
     | '/_authenticated/julgamento'
     | '/_authenticated/juridico'
     | '/_authenticated/painel'
     | '/_authenticated/parametros'
+    | '/_authenticated/produtividade'
     | '/_authenticated/recobranca'
     | '/_authenticated/usuarios'
     | '/_authenticated/espelho-gru/$processoId'
@@ -339,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFiscaisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/gestao-produtividade': {
+      id: '/_authenticated/gestao-produtividade'
+      path: '/gestao-produtividade'
+      fullPath: '/gestao-produtividade'
+      preLoaderRoute: typeof AuthenticatedGestaoProdutividadeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/homologacao': {
       id: '/_authenticated/homologacao'
       path: '/homologacao'
@@ -379,6 +412,13 @@ declare module '@tanstack/react-router' {
       path: '/parametros'
       fullPath: '/parametros'
       preLoaderRoute: typeof AuthenticatedParametrosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/produtividade': {
+      id: '/_authenticated/produtividade'
+      path: '/produtividade'
+      fullPath: '/produtividade'
+      preLoaderRoute: typeof AuthenticatedProdutividadeRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/recobranca': {
@@ -426,12 +466,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDividaAtivaRoute: typeof AuthenticatedDividaAtivaRoute
   AuthenticatedEspeciesRoute: typeof AuthenticatedEspeciesRoute
   AuthenticatedFiscaisRoute: typeof AuthenticatedFiscaisRoute
+  AuthenticatedGestaoProdutividadeRoute: typeof AuthenticatedGestaoProdutividadeRoute
   AuthenticatedHomologacaoRoute: typeof AuthenticatedHomologacaoRoute
   AuthenticatedImportacaoRoute: typeof AuthenticatedImportacaoRoute
   AuthenticatedJulgamentoRoute: typeof AuthenticatedJulgamentoRoute
   AuthenticatedJuridicoRoute: typeof AuthenticatedJuridicoRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
   AuthenticatedParametrosRoute: typeof AuthenticatedParametrosRoute
+  AuthenticatedProdutividadeRoute: typeof AuthenticatedProdutividadeRoute
   AuthenticatedRecobrancaRoute: typeof AuthenticatedRecobrancaRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedEspelhoGruProcessoIdRoute: typeof AuthenticatedEspelhoGruProcessoIdRoute
@@ -446,12 +488,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDividaAtivaRoute: AuthenticatedDividaAtivaRoute,
   AuthenticatedEspeciesRoute: AuthenticatedEspeciesRoute,
   AuthenticatedFiscaisRoute: AuthenticatedFiscaisRoute,
+  AuthenticatedGestaoProdutividadeRoute: AuthenticatedGestaoProdutividadeRoute,
   AuthenticatedHomologacaoRoute: AuthenticatedHomologacaoRoute,
   AuthenticatedImportacaoRoute: AuthenticatedImportacaoRoute,
   AuthenticatedJulgamentoRoute: AuthenticatedJulgamentoRoute,
   AuthenticatedJuridicoRoute: AuthenticatedJuridicoRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
   AuthenticatedParametrosRoute: AuthenticatedParametrosRoute,
+  AuthenticatedProdutividadeRoute: AuthenticatedProdutividadeRoute,
   AuthenticatedRecobrancaRoute: AuthenticatedRecobrancaRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedEspelhoGruProcessoIdRoute:

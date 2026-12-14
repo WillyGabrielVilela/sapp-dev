@@ -8,3 +8,4 @@
 - Fila do CPMA e do Jurídico usam avaliadores testados (`src/lib/cpma.ts`, `src/lib/triagem.ts`); links de filas preservam a área nos parâmetros de busca.
 - Testes de integração: `DATABASE_URL_TESTE` apontando para banco `*_test`.
 - Jurídico fase 1: ver `docs/juridico-fase1.md`.
+- Produtividade: `historico_produtividade` é gravado por `julgar_processo` (mesma transação); metas só-inclusão com vigência para frente; privacidade individual aplicada em SQL (`produtividade_usuario`/`produtividade_equipe`). Testes de integração rodam um arquivo por vez no mesmo banco (`fileParallelism: false`).

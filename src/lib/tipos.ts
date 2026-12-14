@@ -1,7 +1,8 @@
 // Tipos de domínio do SAPP (substituem os tipos gerados pelo Supabase).
 // Devem acompanhar db/migrations/*.sql. Datas "date" chegam como "YYYY-MM-DD"; timestamps, como ISO 8601.
 
-export type Papel = "cca" | "cpma" | "juridico" | "gestao" | "admin" | "presidente" | "homologador" | "advogado";
+export type Papel =
+  "cca" | "cpma" | "juridico" | "gestao" | "admin" | "presidente" | "homologador" | "advogado";
 export type SetorCodigo = "CCA" | "CPMA" | "JURIDICO";
 export type SetorTecnico = "METROLOGIA" | "QUALIDADE" | "PRE_EMBALADOS";
 
@@ -223,7 +224,12 @@ export type Gru = {
   pago_com_desconto: boolean | null;
   pagamento_obs: string | null;
 };
-export type Recurso = { processo_id: string; data_recurso: string; observacao: string | null; registrado_em: string };
+export type Recurso = {
+  processo_id: string;
+  data_recurso: string;
+  observacao: string | null;
+  registrado_em: string;
+};
 /** Linha da classificação das GRUs: processo + dados da guia. */
 export type LinhaGru = {
   processo_id: string;
@@ -244,4 +250,61 @@ export type LinhaGru = {
 export type Parametro = { chave: string; valor: string };
 
 /** Linha do repositório mensal de recobrança. */
-export type LinhaRecobranca = LinhaGru & { elegivel_em: string; ano: number; mes: number; automatica: boolean };
+export type LinhaRecobranca = LinhaGru & {
+  elegivel_em: string;
+  ano: number;
+  mes: number;
+  automatica: boolean;
+};
+
+// ---------- produtividade do Jurídico ----------
+export type PainelMetasLinha = {
+  grupo: string; // "" = sem grupo
+  nome: string;
+  ordem: number;
+  semana_inicio: string;
+  semana_fim: string;
+  mes_inicio: string;
+  mes_fim: string;
+  meta_semanal: number | null;
+  realizado_semana: number;
+  meta_mensal: number | null;
+  realizado_mes: number;
+  pendentes: number;
+  rejulgamentos_mes: number;
+};
+export type PontoSerie = {
+  periodo: string;
+  fim: string;
+  realizado: number;
+  atos: number;
+  rejulgamentos: number;
+  meta: number | null;
+};
+export type ProdutividadeUsuario = {
+  hoje_unicos: number;
+  hoje_atos: number;
+  semana_unicos: number;
+  mes_unicos: number;
+  mes_atos: number;
+  mes_rejulgamentos: number;
+  mes_devolvidos: number;
+  taxa_devolucao: number | null;
+  dias_com_julgamento_mes: number;
+};
+export type ProdutividadeEquipeLinha = ProdutividadeUsuario & { usuario_id: string; nome: string };
+export type GrupoMeta = { codigo: string; nome: string; ordem: number };
+export type MetaHistorico = {
+  id: number;
+  grupo: string;
+  meta_mensal: number;
+  meta_semanal: number;
+  vigente_desde: string;
+  criado_em: string;
+};
+export type ConfigProdutividade = {
+  grupos: GrupoMeta[];
+  metas: MetaHistorico[];
+  mapeamento: { especie: string; grupo: string }[];
+  especies: string[];
+};

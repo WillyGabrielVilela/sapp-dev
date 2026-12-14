@@ -11,21 +11,32 @@ const cab: ItemTexto[] = [{ str: "SGI — JR5260 Processos Cadastrados", x: 40, 
 
 describe("leitura do JR5260", () => {
   it("lê 100 no rodapé pela posição, sem confundir com a página 3 fora de ordem", () => {
-    const r = lerRelatorio([{ pagina: 3, itens: [
-      ...cab,
-      { str: "Total de Processos:", x: 40, y: 40 },
-      { str: "3", x: 550, y: 20 },
-      { str: "100", x: 180, y: 40 },
-    ] }]);
+    const r = lerRelatorio([
+      {
+        pagina: 3,
+        itens: [
+          ...cab,
+          { str: "Total de Processos:", x: 40, y: 40 },
+          { str: "3", x: 550, y: 20 },
+          { str: "100", x: 180, y: 40 },
+        ],
+      },
+    ]);
     expect(r.totalRodape).toBe(100);
   });
 
   it("lê total com separador de milhar e palavras fragmentadas", () => {
-    const r = lerRelatorio([{ pagina: 1, itens: [...cab,
-      { str: "1.000", x: 200, y: 40 },
-      { str: "Processos:", x: 110, y: 40 },
-      { str: "Total de", x: 40, y: 40 },
-    ] }]);
+    const r = lerRelatorio([
+      {
+        pagina: 1,
+        itens: [
+          ...cab,
+          { str: "1.000", x: 200, y: 40 },
+          { str: "Processos:", x: 110, y: 40 },
+          { str: "Total de", x: 40, y: 40 },
+        ],
+      },
+    ]);
     expect(r.totalRodape).toBe(1000);
   });
 
@@ -39,16 +50,40 @@ describe("leitura do JR5260", () => {
 
   it("lê linhas por posição em 2 páginas e confere o rodapé", () => {
     const r = lerRelatorio([
-      { pagina: 1, itens: [...cab, ...linha(700, "CT", "52600.000100/2026-11", "05/03/2026", "Empresa A")] },
-      { pagina: 2, itens: [...cab, ...linha(700, "BO", "52600.000101/2026-12", "06/03/2026", "Empresa B"), { str: "Total de Processos: 2", x: 40, y: 600 }] },
+      {
+        pagina: 1,
+        itens: [...cab, ...linha(700, "CT", "52600.000100/2026-11", "05/03/2026", "Empresa A")],
+      },
+      {
+        pagina: 2,
+        itens: [
+          ...cab,
+          ...linha(700, "BO", "52600.000101/2026-12", "06/03/2026", "Empresa B"),
+          { str: "Total de Processos: 2", x: 40, y: 600 },
+        ],
+      },
     ]);
     expect(r.linhas).toHaveLength(2);
-    expect(r.linhas[0]).toMatchObject({ especie: "CT", numero: "52600.000100/2026-11", abertura: "2026-03-05", proprietario: "Empresa A" });
+    expect(r.linhas[0]).toMatchObject({
+      especie: "CT",
+      numero: "52600.000100/2026-11",
+      abertura: "2026-03-05",
+      proprietario: "Empresa A",
+    });
     expect(r.totalRodape).toBe(2);
   });
 
   it("sinaliza total do rodapé divergente", () => {
-    const r = lerRelatorio([{ pagina: 1, itens: [...cab, ...linha(700, "CT", "52600.000100/2026-11", "05/03/2026", "A"), { str: "Total de Processos: 3", x: 40, y: 600 }] }]);
+    const r = lerRelatorio([
+      {
+        pagina: 1,
+        itens: [
+          ...cab,
+          ...linha(700, "CT", "52600.000100/2026-11", "05/03/2026", "A"),
+          { str: "Total de Processos: 3", x: 40, y: 600 },
+        ],
+      },
+    ]);
     expect(r.alertasGerais.some((a) => a.includes("diferem"))).toBe(true);
   });
 

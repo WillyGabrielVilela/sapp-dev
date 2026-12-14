@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { exigirSessao } from "@/lib/auth-middleware";
-import type { Gru, ItemLista, ListaSaida, ListaSaidaResumo, Parametro, Processo } from "@/lib/tipos";
+import type {
+  Gru,
+  ItemLista,
+  ListaSaida,
+  ListaSaidaResumo,
+  Parametro,
+  Processo,
+} from "@/lib/tipos";
 
 const ID = z.string().uuid();
 const DATA = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -19,12 +26,23 @@ export const protocolarFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ processoId: ID, ...DADOS, obs: z.string().max(2000) }))
   .handler(async ({ context, data }): Promise<string> => {
     const { comUsuario } = await import("@/server/db.server");
-    return comUsuario(context.sessao.id, async (c) =>
-      (
-        await c.query<{ p: string }>("select protocolar_processo($1, $2, $3, $4, $5, $6, $7) as p", [
-          data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.municipio, data.bairro, data.obs,
-        ])
-      ).rows[0]!.p,
+    return comUsuario(
+      context.sessao.id,
+      async (c) =>
+        (
+          await c.query<{ p: string }>(
+            "select protocolar_processo($1, $2, $3, $4, $5, $6, $7) as p",
+            [
+              data.processoId,
+              data.numeroAi,
+              data.documento,
+              data.nomeFantasia,
+              data.municipio,
+              data.bairro,
+              data.obs,
+            ],
+          )
+        ).rows[0]!.p,
     );
   });
 
@@ -34,23 +52,40 @@ export const atualizarDadosFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select atualizar_dados_notificacao($1, $2, $3, $4, $5, $6)", [data.processoId, data.numeroAi, data.documento, data.nomeFantasia, data.municipio, data.bairro]),
+      c.query("select atualizar_dados_notificacao($1, $2, $3, $4, $5, $6)", [
+        data.processoId,
+        data.numeroAi,
+        data.documento,
+        data.nomeFantasia,
+        data.municipio,
+        data.bairro,
+      ]),
     );
     return { ok: true as const };
   });
 
 export const criarListaFn = createServerFn({ method: "POST" })
   .middleware([exigirSessao])
-  .inputValidator(z.object({ processoIds: z.array(ID).min(1).max(500), canal: CANAL, data: DATA, titulo: z.string().max(200) }))
+  .inputValidator(
+    z.object({
+      processoIds: z.array(ID).min(1).max(500),
+      canal: CANAL,
+      data: DATA,
+      titulo: z.string().max(200),
+    }),
+  )
   .handler(async ({ context, data }): Promise<string[]> => {
     const { comUsuario } = await import("@/server/db.server");
     // Correios: uma lista por espécie. Veículo IPEM: uma lista única.
-    return comUsuario(context.sessao.id, async (c) =>
-      (
-        await c.query<{ ids: string[] }>("select criar_listas_saida($1::uuid[], $2::canal_notificacao, $3::date, $4) as ids", [
-          data.processoIds, data.canal, data.data, data.titulo,
-        ])
-      ).rows[0]!.ids,
+    return comUsuario(
+      context.sessao.id,
+      async (c) =>
+        (
+          await c.query<{ ids: string[] }>(
+            "select criar_listas_saida($1::uuid[], $2::canal_notificacao, $3::date, $4) as ids",
+            [data.processoIds, data.canal, data.data, data.titulo],
+          )
+        ).rows[0]!.ids,
     );
   });
 
@@ -60,14 +95,16 @@ export const listarListasFn = createServerFn({ method: "GET" })
     const { comUsuario } = await import("@/server/db.server");
     const { exigirPapel } = await import("@/server/guarda.server");
     exigirPapel(context.sessao, "juridico", "gestao");
-    return comUsuario(context.sessao.id, async (c) =>
-      (
-        await c.query<ListaSaidaResumo>(
-          `select l.*, count(n.id)::int as total, count(n.id) filter (where n.resultado = 'pendente')::int as pendentes
+    return comUsuario(
+      context.sessao.id,
+      async (c) =>
+        (
+          await c.query<ListaSaidaResumo>(
+            `select l.*, count(n.id)::int as total, count(n.id) filter (where n.resultado = 'pendente')::int as pendentes
              from listas_saida l left join notificacoes n on n.lista_id = l.id
             group by l.id order by l.data desc, l.numero_dia desc`,
-        )
-      ).rows,
+          )
+        ).rows,
     );
   });
 
@@ -79,7 +116,9 @@ export const obterListaFn = createServerFn({ method: "GET" })
     const { exigirPapel } = await import("@/server/guarda.server");
     exigirPapel(context.sessao, "juridico", "gestao");
     return comUsuario(context.sessao.id, async (c) => {
-      const lista = (await c.query<ListaSaida>("select * from listas_saida where id = $1", [data.id])).rows[0];
+      const lista = (
+        await c.query<ListaSaida>("select * from listas_saida where id = $1", [data.id])
+      ).rows[0];
       if (!lista) return null;
       const itens = (
         await c.query<ItemLista>(
@@ -106,9 +145,10 @@ export const registrarResultadoFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select registrar_resultado_notificacao($1, $2::resultado_notificacao, $3::date, $4)", [
-        data.notificacaoId, data.resultado, data.data, data.obs,
-      ]),
+      c.query(
+        "select registrar_resultado_notificacao($1, $2::resultado_notificacao, $3::date, $4)",
+        [data.notificacaoId, data.resultado, data.data, data.obs],
+      ),
     );
     return { ok: true as const };
   });
@@ -118,7 +158,9 @@ export const registrarDefesaFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ processoId: ID, data: DATA, obs: z.string().max(2000) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select registrar_defesa($1, $2::date, $3)", [data.processoId, data.data, data.obs]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select registrar_defesa($1, $2::date, $3)", [data.processoId, data.data, data.obs]),
+    );
     return { ok: true as const };
   });
 
@@ -127,7 +169,9 @@ export const encerrarPrazoFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ processoId: ID, obs: z.string().max(2000) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select encerrar_prazo_defesa($1, $2)", [data.processoId, data.obs]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select encerrar_prazo_defesa($1, $2)", [data.processoId, data.obs]),
+    );
     return { ok: true as const };
   });
 
@@ -153,11 +197,23 @@ export const anteciparPrazoFn = createServerFn({ method: "POST" })
 // ---------- fase 3: GRU ----------
 export const registrarGruFn = createServerFn({ method: "POST" })
   .middleware([exigirSessao])
-  .inputValidator(z.object({ processoId: ID, numeroGru: z.string().max(60), vencimento: DATA, obs: z.string().max(2000) }))
+  .inputValidator(
+    z.object({
+      processoId: ID,
+      numeroGru: z.string().max(60),
+      vencimento: DATA,
+      obs: z.string().max(2000),
+    }),
+  )
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select registrar_gru($1, $2, $3::date, $4)", [data.processoId, data.numeroGru, data.vencimento, data.obs]),
+      c.query("select registrar_gru($1, $2, $3::date, $4)", [
+        data.processoId,
+        data.numeroGru,
+        data.vencimento,
+        data.obs,
+      ]),
     );
     return { ok: true as const };
   });
@@ -165,18 +221,27 @@ export const registrarGruFn = createServerFn({ method: "POST" })
 export const obterEspelhoGruFn = createServerFn({ method: "GET" })
   .middleware([exigirSessao])
   .inputValidator(z.object({ processoId: ID }))
-  .handler(async ({ context, data }): Promise<{ processo: Processo; gru: Gru; parametros: Parametro[] } | null> => {
-    const { comUsuario } = await import("@/server/db.server");
-    const { exigirPapel } = await import("@/server/guarda.server");
-    exigirPapel(context.sessao, "advogado", "gestao");
-    return comUsuario(context.sessao.id, async (c) => {
-      const processo = (await c.query<Processo>("select * from processos where id = $1", [data.processoId])).rows[0];
-      const gru = (await c.query<Gru>("select * from grus where processo_id = $1", [data.processoId])).rows[0];
-      if (!processo || !gru) return null;
-      const parametros = (await c.query<Parametro>("select chave, valor from parametros")).rows;
-      return { processo, gru, parametros };
-    });
-  });
+  .handler(
+    async ({
+      context,
+      data,
+    }): Promise<{ processo: Processo; gru: Gru; parametros: Parametro[] } | null> => {
+      const { comUsuario } = await import("@/server/db.server");
+      const { exigirPapel } = await import("@/server/guarda.server");
+      exigirPapel(context.sessao, "advogado", "gestao");
+      return comUsuario(context.sessao.id, async (c) => {
+        const processo = (
+          await c.query<Processo>("select * from processos where id = $1", [data.processoId])
+        ).rows[0];
+        const gru = (
+          await c.query<Gru>("select * from grus where processo_id = $1", [data.processoId])
+        ).rows[0];
+        if (!processo || !gru) return null;
+        const parametros = (await c.query<Parametro>("select chave, valor from parametros")).rows;
+        return { processo, gru, parametros };
+      });
+    },
+  );
 
 export const listarParametrosFn = createServerFn({ method: "GET" })
   .middleware([exigirSessao])
@@ -184,7 +249,11 @@ export const listarParametrosFn = createServerFn({ method: "GET" })
     const { comUsuario } = await import("@/server/db.server");
     const { exigirPapel } = await import("@/server/guarda.server");
     exigirPapel(context.sessao, "admin");
-    return comUsuario(context.sessao.id, async (c) => (await c.query<Parametro>("select chave, valor from parametros order by chave")).rows);
+    return comUsuario(
+      context.sessao.id,
+      async (c) =>
+        (await c.query<Parametro>("select chave, valor from parametros order by chave")).rows,
+    );
   });
 
 export const definirParametroFn = createServerFn({ method: "POST" })
@@ -192,7 +261,9 @@ export const definirParametroFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ chave: z.string().max(60), valor: z.string().max(1000) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select definir_parametro($1, $2)", [data.chave, data.valor]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select definir_parametro($1, $2)", [data.chave, data.valor]),
+    );
     return { ok: true as const };
   });
 
@@ -213,14 +284,24 @@ export const registrarCodigoRastreioFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ notificacaoId: ID, codigo: z.string().max(30) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select registrar_codigo_rastreio($1, $2)", [data.notificacaoId, data.codigo]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select registrar_codigo_rastreio($1, $2)", [data.notificacaoId, data.codigo]),
+    );
     return { ok: true as const };
   });
 
 /** Colar vários de uma vez: uma linha por "nº do processo;código". Cada linha é conferida individualmente. */
 export const registrarCodigosLoteFn = createServerFn({ method: "POST" })
   .middleware([exigirSessao])
-  .inputValidator(z.object({ listaId: ID, linhas: z.array(z.object({ numero: z.string().max(40), codigo: z.string().max(30) })).min(1).max(1000) }))
+  .inputValidator(
+    z.object({
+      listaId: ID,
+      linhas: z
+        .array(z.object({ numero: z.string().max(40), codigo: z.string().max(30) }))
+        .min(1)
+        .max(1000),
+    }),
+  )
   .handler(async ({ context, data }): Promise<import("@/lib/tipos").ResultadoLote> => {
     const { exigirPapel } = await import("@/server/guarda.server");
     const { registrarCodigosEmLote } = await import("@/server/lote.server");
@@ -234,7 +315,13 @@ export const listarMunicipiosFn = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<{ municipios: string[]; rmr: string[] }> => {
     const { comUsuario } = await import("@/server/db.server");
     return comUsuario(context.sessao.id, async (c) => ({
-      municipios: (await c.query<{ nome: string }>("select nome from municipios_pe order by nome")).rows.map((r) => r.nome),
-      rmr: (await c.query<{ nome: string }>("select nome from municipios_pe where lower(nome) = any(_municipios_rmr()) order by nome")).rows.map((r) => r.nome),
+      municipios: (
+        await c.query<{ nome: string }>("select nome from municipios_pe order by nome")
+      ).rows.map((r) => r.nome),
+      rmr: (
+        await c.query<{ nome: string }>(
+          "select nome from municipios_pe where lower(nome) = any(_municipios_rmr()) order by nome",
+        )
+      ).rows.map((r) => r.nome),
     }));
   });

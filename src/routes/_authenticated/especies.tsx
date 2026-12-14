@@ -35,17 +35,37 @@ function Especies() {
     mutationFn: async (f: () => Promise<unknown>) => {
       await f();
     },
-    onSuccess: () => { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["especies"] }); },
+    onSuccess: () => {
+      toast.success("Salvo");
+      qc.invalidateQueries({ queryKey: ["especies"] });
+    },
     onError: (e) => toast.error(erroMsg(e)),
   });
   const admin = sessao?.tem("admin");
 
   return (
     <>
-      <Cabecalho titulo="Espécies" sub="O significado de cada código é confirmado pela instituição, não presumido." />
+      <Cabecalho
+        titulo="Espécies"
+        sub="O significado de cada código é confirmado pela instituição, não presumido."
+      />
       {admin && (
-        <form className="mb-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); exec.mutate(() => inserirEspecieFn({ data: { codigo } })); setCodigo(""); }}>
-          <Input className="w-32" placeholder="Código" value={codigo} onChange={(e) => setCodigo(e.target.value)} required maxLength={3} />
+        <form
+          className="mb-4 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            exec.mutate(() => inserirEspecieFn({ data: { codigo } }));
+            setCodigo("");
+          }}
+        >
+          <Input
+            className="w-32"
+            placeholder="Código"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value)}
+            required
+            maxLength={3}
+          />
           <Button type="submit">Adicionar</Button>
         </form>
       )}
@@ -57,7 +77,12 @@ function Especies() {
               disabled={!admin}
               defaultValue={e.descricao}
               placeholder="Descrição (a confirmar)"
-              onBlur={(ev) => ev.target.value !== e.descricao && exec.mutate(() => atualizarEspecieFn({ data: { codigo: e.codigo, descricao: ev.target.value } }))}
+              onBlur={(ev) =>
+                ev.target.value !== e.descricao &&
+                exec.mutate(() =>
+                  atualizarEspecieFn({ data: { codigo: e.codigo, descricao: ev.target.value } }),
+                )
+              }
             />
           </div>
         ))}

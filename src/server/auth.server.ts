@@ -12,7 +12,14 @@ const P = 2;
 const MAX_FALHAS = 5;
 const BLOQUEIO_MIN = 15;
 
-function derivar(senha: string, sal: Buffer, n: number, r: number, p: number, len: number): Promise<Buffer> {
+function derivar(
+  senha: string,
+  sal: Buffer,
+  n: number,
+  r: number,
+  p: number,
+  len: number,
+): Promise<Buffer> {
   const opts: ScryptOptions = { N: n, r, p, maxmem: 256 * 1024 * 1024 };
   return new Promise((resolve, reject) =>
     scrypt(senha.normalize("NFKC"), sal, len, opts, (e, k) => (e ? reject(e) : resolve(k))),
@@ -29,7 +36,14 @@ export async function conferirSenha(senha: string, guardado: string): Promise<bo
   const [alg, n, r, p, sal, esperado] = guardado.split("$");
   if (alg !== "scrypt" || !n || !r || !p || !sal || !esperado) return false;
   const alvo = Buffer.from(esperado, "base64");
-  const k = await derivar(senha, Buffer.from(sal, "base64"), Number(n), Number(r), Number(p), alvo.length);
+  const k = await derivar(
+    senha,
+    Buffer.from(sal, "base64"),
+    Number(n),
+    Number(r),
+    Number(p),
+    alvo.length,
+  );
   return k.length === alvo.length && timingSafeEqual(k, alvo);
 }
 
@@ -38,7 +52,9 @@ let hashFalso: Promise<string> | undefined;
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const horasSessao = () => Number(process.env["SESSAO_HORAS"] ?? 12);
 const cookieSeguro = () =>
-  process.env["COOKIE_SECURE"] ? process.env["COOKIE_SECURE"] === "true" : process.env["NODE_ENV"] === "production";
+  process.env["COOKIE_SECURE"]
+    ? process.env["COOKIE_SECURE"] === "true"
+    : process.env["NODE_ENV"] === "production";
 
 export const MSG_CREDENCIAIS = "E-mail ou senha inválidos";
 
@@ -56,10 +72,15 @@ export function validarCredenciais(email: string, senha: string) {
 
 export async function cadastrar(nome: string, email: string, senha: string): Promise<string> {
   validarCredenciais(email, senha);
-  if (!(await cadastroAberto())) throw new Error("O cadastro por conta própria está desativado. Peça ao administrador");
+  if (!(await cadastroAberto()))
+    throw new Error("O cadastro por conta própria está desativado. Peça ao administrador");
   const hash = await hashSenha(senha);
   return comUsuario(null, async (c) => {
-    const { rows } = await c.query("select criar_usuario($1, $2, $3) as id", [nome.trim(), email.trim(), hash]);
+    const { rows } = await c.query("select criar_usuario($1, $2, $3) as id", [
+      nome.trim(),
+      email.trim(),
+      hash,
+    ]);
     return rows[0].id as string;
   });
 }
@@ -90,14 +111,18 @@ export async function entrar(email: string, senha: string): Promise<void> {
     "select id, senha_hash, ativo, bloqueado_ate > now() as bloqueado from usuarios where lower(email) = lower($1)",
     [email.trim()],
   );
-  const u = rows[0] as { id: string; senha_hash: string; ativo: boolean; bloqueado: boolean | null } | undefined;
+  const u = rows[0] as
+    { id: string; senha_hash: string; ativo: boolean; bloqueado: boolean | null } | undefined;
   if (!u) {
     // gasta o mesmo tempo para não revelar quais e-mails existem
     hashFalso ??= hashSenha("senha-falsa");
     await conferirSenha(senha, await hashFalso);
     throw new Error(MSG_CREDENCIAIS);
   }
-  if (u.bloqueado) throw new Error(`Conta bloqueada por tentativas incorretas. Tente de novo em até ${BLOQUEIO_MIN} minutos`);
+  if (u.bloqueado)
+    throw new Error(
+      `Conta bloqueada por tentativas incorretas. Tente de novo em até ${BLOQUEIO_MIN} minutos`,
+    );
   const ok = await conferirSenha(senha, u.senha_hash);
   if (!ok || !u.ativo) {
     if (!ok) {
@@ -111,7 +136,10 @@ export async function entrar(email: string, senha: string): Promise<void> {
     }
     throw new Error(MSG_CREDENCIAIS);
   }
-  await pool().query("update usuarios set falhas_login = 0, bloqueado_ate = null, ultimo_acesso = now() where id = $1", [u.id]);
+  await pool().query(
+    "update usuarios set falhas_login = 0, bloqueado_ate = null, ultimo_acesso = now() where id = $1",
+    [u.id],
+  );
   await abrirSessao(u.id);
 }
 
@@ -142,6 +170,9 @@ export async function obterSessao(): Promise<Sessao | null> {
 export async function definirSenha(usuarioId: string, senha: string) {
   validarCredenciais("a@b.co", senha);
   const hash = await hashSenha(senha);
-  await pool().query("update usuarios set senha_hash = $2, falhas_login = 0, bloqueado_ate = null where id = $1", [usuarioId, hash]);
+  await pool().query(
+    "update usuarios set senha_hash = $2, falhas_login = 0, bloqueado_ate = null where id = $1",
+    [usuarioId, hash],
+  );
   await pool().query("delete from sessoes where usuario_id = $1", [usuarioId]);
 }

@@ -22,7 +22,9 @@ export function pool(): pg.Pool {
     g.__sappPool = new Pool({
       connectionString: url,
       max: Number(process.env["DATABASE_POOL_MAX"] ?? 10),
-      ...(process.env["DATABASE_SSL_REJECT_UNAUTHORIZED"] === "false" ? { ssl: { rejectUnauthorized: false } } : {}),
+      ...(process.env["DATABASE_SSL_REJECT_UNAUTHORIZED"] === "false"
+        ? { ssl: { rejectUnauthorized: false } }
+        : {}),
     });
     g.__sappPool.on("error", (e) => console.error("[pg] erro em conexão ociosa:", e.message));
   }
@@ -41,7 +43,9 @@ export function traduzirErroBanco(e: unknown): Error {
   // implantar o código novo, ou o contrário). Dizemos isso claramente em vez de um erro genérico.
   if (err?.code === "42883" || err?.code === "42P01" || err?.code === "42703") {
     console.error("[pg] versões diferentes entre sistema e banco:", err.message);
-    return new Error("O sistema e o banco de dados estão em versões diferentes. Implante o sistema mais recente e rode `npm run db:migrar` (um sem o outro causa este erro). Recarregue a página depois.");
+    return new Error(
+      "O sistema e o banco de dados estão em versões diferentes. Implante o sistema mais recente e rode `npm run db:migrar` (um sem o outro causa este erro). Recarregue a página depois.",
+    );
   }
   if (e instanceof Error && !err?.code) return e;
   console.error("[pg]", e);
@@ -52,7 +56,10 @@ export function traduzirErroBanco(e: unknown): Error {
  * Executa `fn` numa transação em que app_uid() devolve o usuário logado.
  * set_config(..., true) vale só dentro da transação, por isso funciona também com pooler em modo transação (Neon, pgbouncer).
  */
-export async function comUsuario<T>(usuarioId: string | null, fn: (c: Cliente) => Promise<T>): Promise<T> {
+export async function comUsuario<T>(
+  usuarioId: string | null,
+  fn: (c: Cliente) => Promise<T>,
+): Promise<T> {
   const c = await pool().connect();
   try {
     await c.query("begin");

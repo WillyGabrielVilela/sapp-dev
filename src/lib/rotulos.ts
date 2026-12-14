@@ -1,4 +1,11 @@
-import type { CanalNotificacao, Papel, Processo, ResultadoNotificacao, Situacao, SetorTecnico } from "./tipos";
+import type {
+  CanalNotificacao,
+  Papel,
+  Processo,
+  ResultadoNotificacao,
+  Situacao,
+  SetorTecnico,
+} from "./tipos";
 
 export type { Papel, Processo, Situacao, SetorTecnico };
 
@@ -109,7 +116,8 @@ export function dataBR(iso: string | null | undefined, comHora = false) {
 }
 
 export function erroMsg(e: unknown) {
-  if (e && typeof e === "object" && "message" in e) return String((e as { message: string }).message);
+  if (e && typeof e === "object" && "message" in e)
+    return String((e as { message: string }).message);
   return "Erro inesperado";
 }
 
@@ -151,4 +159,39 @@ export function sgiEsperado(situacao: Situacao): string {
 /** Canais disponíveis para NOVAS listas de saída (os demais existem só no histórico). */
 export const CANAIS_ATIVOS: CanalNotificacao[] = ["correios", "veiculo_ipem"];
 
-export const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+export const MESES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+];
+
+/**
+ * Perfil que faz a próxima providência do Jurídico em cada situação. Serve para a tela explicar, a quem não tem
+ * o perfil, por que o botão não aparece (em vez de simplesmente sumir).
+ */
+export const PERFIL_DA_ETAPA: Partial<Record<Situacao, Papel>> = {
+  recebido_juridico: "juridico",
+  protocolado_juridico: "juridico",
+  notificacao_enviada: "juridico",
+  notificacao_frustrada: "juridico",
+  aguardando_defesa: "juridico",
+  com_defesa: "advogado",
+  sem_defesa: "advogado",
+  julgamento_devolvido: "advogado",
+  julgado: "homologador",
+  homologado: "advogado",
+  assinado_presidente: "advogado",
+  gru_gerada: "advogado",
+  em_recurso: "advogado",
+  em_recobranca: "advogado",
+  divida_ativa: "advogado",
+};

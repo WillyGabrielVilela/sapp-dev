@@ -34,9 +34,12 @@ const DATA = /\b(\d{2})\/(\d{2})\/(\d{4})\b/;
 const ESPECIE = /^[A-Z]{2,3}$/;
 
 export function dataValida(d: string, m: string, a: string): string | null {
-  const dia = Number(d), mes = Number(m), ano = Number(a);
+  const dia = Number(d),
+    mes = Number(m),
+    ano = Number(a);
   const dt = new Date(Date.UTC(ano, mes - 1, dia));
-  if (dt.getUTCFullYear() !== ano || dt.getUTCMonth() !== mes - 1 || dt.getUTCDate() !== dia) return null;
+  if (dt.getUTCFullYear() !== ano || dt.getUTCMonth() !== mes - 1 || dt.getUTCDate() !== dia)
+    return null;
   return `${a}-${m}-${d}`;
 }
 
@@ -54,24 +57,33 @@ function agruparLinhas(itens: ItemTexto[]): string[][] {
 export function lerRelatorio(paginas: PaginaTexto[]): ResultadoLeitura {
   const textoTotal = paginas.flatMap((p) => p.itens.map((i) => i.str)).join(" ");
   const temTexto = textoTotal.replace(/\s/g, "").length > 0;
-  const layoutReconhecido = /JR5260/i.test(textoTotal) || /Processos\s+Cadastrados/i.test(textoTotal);
+  const layoutReconhecido =
+    /JR5260/i.test(textoTotal) || /Processos\s+Cadastrados/i.test(textoTotal);
   // PDF content stream order is not reading order. Never join a footer label
   // to an unrelated page number from another baseline or another page.
   const totais = new Set<number>();
   for (const pag of paginas) {
     for (const tokens of agruparLinhas(pag.itens)) {
-      const rodape = tokens.join(" ").match(/Total\s+(?:de\s+)?Processos\s*:?\s*(\d{1,3}(?:\.\d{3})+|\d+)\b/i);
+      const rodape = tokens
+        .join(" ")
+        .match(/Total\s+(?:de\s+)?Processos\s*:?\s*(\d{1,3}(?:\.\d{3})+|\d+)\b/i);
       if (rodape?.[1]) totais.add(Number(rodape[1].replace(/\./g, "")));
     }
   }
-  const totalRodape = totais.size === 1 ? Array.from(totais)[0] ?? null : null;
+  const totalRodape = totais.size === 1 ? (Array.from(totais)[0] ?? null) : null;
 
   const linhas: LinhaExtraida[] = [];
   const alertasGerais: string[] = [];
-  if (!temTexto) alertasGerais.push("PDF sem camada de texto (possivelmente digitalizado como imagem).");
-  else if (!layoutReconhecido) alertasGerais.push("Layout desconhecido: cabeçalho JR5260 / Processos Cadastrados não encontrado.");
-  if (temTexto && totalRodape === null) alertasGerais.push("Rodapé 'Total de Processos' não encontrado.");
-  if (totais.size > 1) alertasGerais.push("Totais conflitantes no relatório. Confira o total no PDF original.");
+  if (!temTexto)
+    alertasGerais.push("PDF sem camada de texto (possivelmente digitalizado como imagem).");
+  else if (!layoutReconhecido)
+    alertasGerais.push(
+      "Layout desconhecido: cabeçalho JR5260 / Processos Cadastrados não encontrado.",
+    );
+  if (temTexto && totalRodape === null)
+    alertasGerais.push("Rodapé 'Total de Processos' não encontrado.");
+  if (totais.size > 1)
+    alertasGerais.push("Totais conflitantes no relatório. Confira o total no PDF original.");
 
   for (const pag of paginas) {
     agruparLinhas(pag.itens).forEach((tokens, idx) => {
@@ -115,11 +127,14 @@ export function lerRelatorio(paginas: PaginaTexto[]): ResultadoLeitura {
   const contagem = new Map<string, number>();
   linhas.forEach((l) => l.numero && contagem.set(l.numero, (contagem.get(l.numero) ?? 0) + 1));
   linhas.forEach((l) => {
-    if (l.numero && (contagem.get(l.numero) ?? 0) > 1) l.alertas.push("Número duplicado no arquivo");
+    if (l.numero && (contagem.get(l.numero) ?? 0) > 1)
+      l.alertas.push("Número duplicado no arquivo");
   });
 
   if (totalRodape !== null && totalRodape !== linhas.length) {
-    alertasGerais.push(`Linhas lidas (${linhas.length}) diferem do total do rodapé (${totalRodape}). Confirmação bloqueada.`);
+    alertasGerais.push(
+      `Linhas lidas (${linhas.length}) diferem do total do rodapé (${totalRodape}). Confirmação bloqueada.`,
+    );
   }
   alertasGerais.push(...lacunas(linhas.map((l) => l.numero).filter((n): n is string => !!n)));
 
@@ -139,9 +154,12 @@ export function lacunas(numeros: string[]): string[] {
   for (const [chave, seqs] of porAno) {
     const ord = [...new Set(seqs)].sort((a, b) => a - b);
     const faltando: number[] = [];
-    for (let i = 1; i < ord.length; i++) for (let s = ord[i - 1]! + 1; s < ord[i]!; s++) faltando.push(s);
+    for (let i = 1; i < ord.length; i++)
+      for (let s = ord[i - 1]! + 1; s < ord[i]!; s++) faltando.push(s);
     if (faltando.length && faltando.length <= 50) {
-      out.push(`Lacuna na numeração (${chave}): ${faltando.map((s) => String(s).padStart(6, "0")).join(", ")}`);
+      out.push(
+        `Lacuna na numeração (${chave}): ${faltando.map((s) => String(s).padStart(6, "0")).join(", ")}`,
+      );
     }
   }
   return out;
@@ -152,7 +170,8 @@ export async function extrairPaginas(arquivo: File): Promise<PaginaTexto[]> {
   const pdfjs = await import("pdfjs-dist");
   const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) }).promise;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await arquivo.arrayBuffer()) })
+    .promise;
   const paginas: PaginaTexto[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i);

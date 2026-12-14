@@ -33,37 +33,83 @@ function Painel() {
     queryFn: () => listarProcessosFn(),
   });
   if (!sessao) return null;
-  if (!sessao.tem("cca", "cpma", "juridico", "gestao", "presidente", "homologador", "advogado")) return <SemPermissao />;
+  if (!sessao.tem("cca", "cpma", "juridico", "gestao", "presidente", "homologador", "advogado"))
+    return <SemPermissao />;
 
   const termo = busca.trim();
-  const resultados = termo ? processos.filter((p) => p.numero.includes(termo) || (p.numero_ai ?? "").includes(termo)) : [];
+  const resultados = termo
+    ? processos.filter((p) => p.numero.includes(termo) || (p.numero_ai ?? "").includes(termo))
+    : [];
 
   const filas: { titulo: string; itens: Processo[] }[] = [];
-  const add = (titulo: string, f: (p: Processo) => boolean) => filas.push({ titulo, itens: processos.filter(f) });
+  const add = (titulo: string, f: (p: Processo) => boolean) =>
+    filas.push({ titulo, itens: processos.filter(f) });
   if (sessao.tem("cca")) {
     add("CCA · Devolvidos a receber", (p) => p.setor_destino === "CCA");
-    add("CCA · Em correção", (p) => p.setor_atual === "CCA" && !p.setor_destino && p.situacao === "em_correcao_cca");
-    add("CCA · Enviados, aguardando o CPMA receber", (p) => p.setor_atual === "CCA" && p.setor_destino === "CPMA");
-    add("CCA · LABOR enviados direto ao Jurídico, aguardando o recebimento", (p) => p.setor_atual === "CCA" && p.setor_destino === "JURIDICO");
+    add(
+      "CCA · Em correção",
+      (p) => p.setor_atual === "CCA" && !p.setor_destino && p.situacao === "em_correcao_cca",
+    );
+    add(
+      "CCA · Enviados, aguardando o CPMA receber",
+      (p) => p.setor_atual === "CCA" && p.setor_destino === "CPMA",
+    );
+    add(
+      "CCA · LABOR enviados direto ao Jurídico, aguardando o recebimento",
+      (p) => p.setor_atual === "CCA" && p.setor_destino === "JURIDICO",
+    );
   }
   if (sessao.tem("cpma")) {
     add("CPMA · A receber", (p) => p.setor_destino === "CPMA");
-    add("CPMA · Em conferência e digitalização", (p) => p.setor_atual === "CPMA" && !p.setor_destino);
-    add("CPMA · Enviados, aguardando o Jurídico receber", (p) => p.setor_atual === "CPMA" && p.setor_destino === "JURIDICO");
+    add(
+      "CPMA · Em conferência e digitalização",
+      (p) => p.setor_atual === "CPMA" && !p.setor_destino,
+    );
+    add(
+      "CPMA · Enviados, aguardando o Jurídico receber",
+      (p) => p.setor_atual === "CPMA" && p.setor_destino === "JURIDICO",
+    );
   }
   if (sessao.tem("juridico")) {
     add("Jurídico administrativo · A receber", (p) => p.setor_destino === "JURIDICO");
     add("Jurídico administrativo · A protocolar", (p) => p.situacao === "recebido_juridico");
-    add("Jurídico administrativo · A notificar (protocolados e não entregues)", (p) => p.situacao === "protocolado_juridico" || p.situacao === "notificacao_frustrada");
-    add("Jurídico administrativo · Entregas a registrar", (p) => p.situacao === "notificacao_enviada");
-    add("Jurídico administrativo · Prazo de defesa correndo", (p) => p.situacao === "aguardando_defesa");
-    add("Jurídico administrativo · Prontos para julgamento (com os advogados)", (p) => p.situacao === "com_defesa" || p.situacao === "sem_defesa");
+    add(
+      "Jurídico administrativo · A notificar (protocolados e não entregues)",
+      (p) => p.situacao === "protocolado_juridico" || p.situacao === "notificacao_frustrada",
+    );
+    add(
+      "Jurídico administrativo · Entregas a registrar",
+      (p) => p.situacao === "notificacao_enviada",
+    );
+    add(
+      "Jurídico administrativo · Prazo de defesa correndo",
+      (p) => p.situacao === "aguardando_defesa",
+    );
+    add(
+      "Jurídico administrativo · Prontos para julgamento (com os advogados)",
+      (p) => p.situacao === "com_defesa" || p.situacao === "sem_defesa",
+    );
   }
   if (sessao.tem("advogado")) {
-    add("Advogados · A julgar", (p) => p.situacao === "com_defesa" || p.situacao === "sem_defesa" || p.situacao === "julgamento_devolvido");
-    add("Advogados · A gerar a GRU (homologados)", (p) => p.situacao === "homologado" || p.situacao === "assinado_presidente");
-    add("Advogados · GRU registrada, a classificar (pago / recurso)", (p) => p.situacao === "gru_gerada");
-    add("Advogados · Em recurso (instância superior do Inmetro)", (p) => p.situacao === "em_recurso");
+    add(
+      "Advogados · A julgar",
+      (p) =>
+        p.situacao === "com_defesa" ||
+        p.situacao === "sem_defesa" ||
+        p.situacao === "julgamento_devolvido",
+    );
+    add(
+      "Advogados · A gerar a GRU (homologados)",
+      (p) => p.situacao === "homologado" || p.situacao === "assinado_presidente",
+    );
+    add(
+      "Advogados · GRU registrada, a classificar (pago / recurso)",
+      (p) => p.situacao === "gru_gerada",
+    );
+    add(
+      "Advogados · Em recurso (instância superior do Inmetro)",
+      (p) => p.situacao === "em_recurso",
+    );
     add("Advogados · Em recobrança (repositório do mês)", (p) => p.situacao === "em_recobranca");
     add("Advogados · Dívida ativa", (p) => p.situacao === "divida_ativa");
     add("Advogados · Pagos", (p) => p.situacao === "pago");
@@ -79,7 +125,10 @@ function Painel() {
 
   return (
     <>
-      <Cabecalho titulo="Painel" sub="Busque pelo número do processo ou acompanhe as filas do seu setor." />
+      <Cabecalho
+        titulo="Painel"
+        sub="Busque pelo número do processo ou acompanhe as filas do seu setor."
+      />
       <div className="relative mb-8 max-w-xl">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -94,7 +143,10 @@ function Painel() {
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Resultado da busca ({resultados.length})
           </h2>
-          <Tabela itens={resultados} vazio="Nenhum processo encontrado com esse número (ou nº de AI)." />
+          <Tabela
+            itens={resultados}
+            vazio="Nenhum processo encontrado com esse número (ou nº de AI)."
+          />
         </section>
       )}
       {sessao.tem("gestao") && (
@@ -114,7 +166,14 @@ function Painel() {
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {f.titulo} ({f.itens.length})
               </h2>
-              <BotaoCsv nome={f.titulo.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")} colunas={COLUNAS_PROCESSO} linhas={f.itens} />
+              <BotaoCsv
+                nome={f.titulo
+                  .toLowerCase()
+                  .normalize("NFD")
+                  .replace(/[^a-z0-9]+/g, "-")}
+                colunas={COLUNAS_PROCESSO}
+                linhas={f.itens}
+              />
             </div>
             <Tabela itens={f.itens} vazio="Fila vazia." />
           </section>
@@ -136,7 +195,10 @@ function Painel() {
 }
 
 function Tabela({ itens, vazio }: { itens: Processo[]; vazio: string }) {
-  if (!itens.length) return <p className="rounded border border-dashed p-4 text-sm text-muted-foreground">{vazio}</p>;
+  if (!itens.length)
+    return (
+      <p className="rounded border border-dashed p-4 text-sm text-muted-foreground">{vazio}</p>
+    );
   return (
     <div className="tabela-rolavel rounded-lg border bg-card">
       <table className="w-full text-sm">
@@ -154,7 +216,11 @@ function Tabela({ itens, vazio }: { itens: Processo[]; vazio: string }) {
           {itens.map((p) => (
             <tr key={p.id} className="border-t hover:bg-muted/50">
               <td className="px-3 py-2">
-                <Link to="/processos/$id" params={{ id: p.id }} className="num-processo font-medium text-primary hover:underline">
+                <Link
+                  to="/processos/$id"
+                  params={{ id: p.id }}
+                  className="num-processo font-medium text-primary hover:underline"
+                >
                   {p.numero}
                 </Link>
               </td>
@@ -162,7 +228,9 @@ function Tabela({ itens, vazio }: { itens: Processo[]; vazio: string }) {
               <td className="px-3 py-2">{dataBR(p.abertura)}</td>
               <td className="px-3 py-2">
                 {SETOR[p.setor_atual]}
-                {p.setor_destino && <span className="text-muted-foreground"> → {SETOR[p.setor_destino]}</span>}
+                {p.setor_destino && (
+                  <span className="text-muted-foreground"> → {SETOR[p.setor_destino]}</span>
+                )}
               </td>
               <td className="px-3 py-2">
                 <Badge variant="secondary">{SITUACAO[p.situacao]}</Badge>

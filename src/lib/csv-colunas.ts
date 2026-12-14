@@ -14,13 +14,20 @@ export const COLUNAS_PROCESSO: Coluna<Processo>[] = [
   { titulo: "Espécie", valor: (p) => p.especie },
   { titulo: "Município", valor: (p) => p.municipio },
   { titulo: "Bairro", valor: (p) => p.bairro },
-  { titulo: "Origem (CT)", valor: (p) => (p.origem_autuante === "LABOR" ? "LABOR" : p.origem_autuante === "IPEM" ? "Fiscal IPEM" : "") },
+  {
+    titulo: "Origem (CT)",
+    valor: (p) =>
+      p.origem_autuante === "LABOR" ? "LABOR" : p.origem_autuante === "IPEM" ? "Fiscal IPEM" : "",
+  },
   { titulo: "Abertura", valor: (p) => (p.abertura ? dataBR(p.abertura) : "") },
   { titulo: "Setor atual", valor: (p) => SETOR[p.setor_atual] },
   { titulo: "Situação", valor: (p) => SITUACAO[p.situacao] },
   { titulo: "Protocolo do Jurídico", valor: (p) => p.protocolo_juridico },
   { titulo: "Ciência da notificação", valor: (p) => (p.ciencia_em ? dataBR(p.ciencia_em) : "") },
-  { titulo: "Prazo de defesa até", valor: (p) => (p.vencimento_defesa ? dataBR(p.vencimento_defesa) : "") },
+  {
+    titulo: "Prazo de defesa até",
+    valor: (p) => (p.vencimento_defesa ? dataBR(p.vencimento_defesa) : ""),
+  },
   { titulo: "Defesa em", valor: (p) => (p.defesa_em ? dataBR(p.defesa_em) : "") },
   { titulo: "Atualizado em", valor: (p) => dataBR(p.updated_at, true) },
 ];
@@ -34,9 +41,15 @@ export const COLUNAS_GRU: Coluna<LinhaGru>[] = [
   { titulo: "GRU", valor: (l) => l.numero_gru },
   { titulo: "Vencimento", valor: (l) => dataBR(l.vencimento) },
   { titulo: "Valor da multa (R$)", valor: (l) => Number(l.valor).toFixed(2).replace(".", ",") },
-  { titulo: "Valor à vista (R$)", valor: (l) => Number(l.valor_com_desconto).toFixed(2).replace(".", ",") },
+  {
+    titulo: "Valor à vista (R$)",
+    valor: (l) => Number(l.valor_com_desconto).toFixed(2).replace(".", ","),
+  },
   { titulo: "Pago em", valor: (l) => (l.pago_em ? dataBR(l.pago_em) : "") },
-  { titulo: "Valor pago (R$)", valor: (l) => (l.valor_pago ? Number(l.valor_pago).toFixed(2).replace(".", ",") : "") },
+  {
+    titulo: "Valor pago (R$)",
+    valor: (l) => (l.valor_pago ? Number(l.valor_pago).toFixed(2).replace(".", ",") : ""),
+  },
   { titulo: "Recurso em", valor: (l) => (l.recurso_em ? dataBR(l.recurso_em) : "") },
 ];
 

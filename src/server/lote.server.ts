@@ -18,13 +18,16 @@ export async function executarLote(
     for (const [i, id] of unicos.entries()) {
       await c.query(`savepoint lote_${i}`);
       try {
-        if (fn === "homologar_processo") await c.query("select homologar_processo($1, $2, $3::date)", [id, obs, data ?? null]);
+        if (fn === "homologar_processo")
+          await c.query("select homologar_processo($1, $2, $3::date)", [id, obs, data ?? null]);
         else await c.query(`select ${fn}($1, $2)`, [id, obs]);
         await c.query(`release savepoint lote_${i}`);
         feitos++;
       } catch (e) {
         await c.query(`rollback to savepoint lote_${i}`);
-        const numero = (await c.query<{ numero: string }>("select numero from processos where id = $1", [id])).rows[0]?.numero ?? id;
+        const numero =
+          (await c.query<{ numero: string }>("select numero from processos where id = $1", [id]))
+            .rows[0]?.numero ?? id;
         falhas.push({ numero, motivo: traduzirErroBanco(e).message });
       }
     }
@@ -33,7 +36,11 @@ export async function executarLote(
 }
 
 /** Registra códigos de rastreio de uma lista dos Correios; cada linha ("processo;código") roda num SAVEPOINT. */
-export async function registrarCodigosEmLote(usuarioId: string, listaId: string, linhas: { numero: string; codigo: string }[]): Promise<ResultadoLote> {
+export async function registrarCodigosEmLote(
+  usuarioId: string,
+  listaId: string,
+  linhas: { numero: string; codigo: string }[],
+): Promise<ResultadoLote> {
   return comUsuario(usuarioId, async (c) => {
     let feitos = 0;
     const falhas: ResultadoLote["falhas"] = [];
@@ -50,7 +57,10 @@ export async function registrarCodigosEmLote(usuarioId: string, listaId: string,
         feitos++;
       } catch (e) {
         await c.query(`rollback to savepoint cod_${i}`);
-        falhas.push({ numero: l.numero.trim() || `linha ${i + 1}`, motivo: traduzirErroBanco(e).message });
+        falhas.push({
+          numero: l.numero.trim() || `linha ${i + 1}`,
+          motivo: traduzirErroBanco(e).message,
+        });
       }
     }
     return { feitos, falhas };

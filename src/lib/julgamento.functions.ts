@@ -11,7 +11,12 @@ export const minhasEspeciesFn = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<string[]> => {
     const { comUsuario } = await import("@/server/db.server");
     return comUsuario(context.sessao.id, async (c) =>
-      (await c.query<{ especie: string }>("select especie from julgadores_especies where usuario_id = $1 order by especie", [context.sessao.id])).rows.map((r) => r.especie),
+      (
+        await c.query<{ especie: string }>(
+          "select especie from julgadores_especies where usuario_id = $1 order by especie",
+          [context.sessao.id],
+        )
+      ).rows.map((r) => r.especie),
     );
   });
 
@@ -28,7 +33,12 @@ export const julgarFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
     await comUsuario(context.sessao.id, (c) =>
-      c.query("select julgar_processo($1, $2::decisao_julgamento, $3::numeric, $4)", [data.processoId, data.decisao, data.valor, data.fundamentacao]),
+      c.query("select julgar_processo($1, $2::decisao_julgamento, $3::numeric, $4)", [
+        data.processoId,
+        data.decisao,
+        data.valor,
+        data.fundamentacao,
+      ]),
     );
     return { ok: true as const };
   });
@@ -41,7 +51,13 @@ export const homologarFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ processoId: ID, obs: z.string().max(2000), data: DATA.optional() }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select homologar_processo($1, $2, $3::date)", [data.processoId, data.obs, data.data ?? null]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select homologar_processo($1, $2, $3::date)", [
+        data.processoId,
+        data.obs,
+        data.data ?? null,
+      ]),
+    );
     return { ok: true as const };
   });
 
@@ -50,7 +66,9 @@ export const devolverJulgamentoFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ processoId: ID, obs: z.string().max(2000) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select devolver_julgamento($1, $2)", [data.processoId, data.obs]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select devolver_julgamento($1, $2)", [data.processoId, data.obs]),
+    );
     return { ok: true as const };
   });
 
@@ -61,17 +79,19 @@ export const listarJulgadoresFn = createServerFn({ method: "GET" })
     const { comUsuario } = await import("@/server/db.server");
     const { exigirPapel } = await import("@/server/guarda.server");
     exigirPapel(context.sessao, "homologador");
-    return comUsuario(context.sessao.id, async (c) =>
-      (
-        await c.query<JulgadorEspecies>(
-          `select u.id, coalesce(nullif(u.nome, ''), u.email) as nome, u.email,
+    return comUsuario(
+      context.sessao.id,
+      async (c) =>
+        (
+          await c.query<JulgadorEspecies>(
+            `select u.id, coalesce(nullif(u.nome, ''), u.email) as nome, u.email,
                   coalesce(array_agg(je.especie order by je.especie) filter (where je.especie is not null), '{}') as especies
              from usuarios u
              join user_roles ur on ur.user_id = u.id and ur.role = 'advogado'
              left join julgadores_especies je on je.usuario_id = u.id
             group by u.id order by 2`,
-        )
-      ).rows,
+          )
+        ).rows,
     );
   });
 
@@ -80,12 +100,18 @@ export const definirEspeciesJulgadorFn = createServerFn({ method: "POST" })
   .inputValidator(z.object({ id: ID, especies: z.array(z.string().max(10)).max(200) }))
   .handler(async ({ context, data }) => {
     const { comUsuario } = await import("@/server/db.server");
-    await comUsuario(context.sessao.id, (c) => c.query("select definir_especies_julgador($1, $2::text[])", [data.id, data.especies]));
+    await comUsuario(context.sessao.id, (c) =>
+      c.query("select definir_especies_julgador($1, $2::text[])", [data.id, data.especies]),
+    );
     return { ok: true as const };
   });
 
 // ---------- ações em lote (checkboxes) ----------
-const LOTE = z.object({ processoIds: z.array(ID).min(1).max(200), obs: z.string().max(2000), data: DATA.optional() });
+const LOTE = z.object({
+  processoIds: z.array(ID).min(1).max(200),
+  obs: z.string().max(2000),
+  data: DATA.optional(),
+});
 
 export const homologarLoteFn = createServerFn({ method: "POST" })
   .middleware([exigirSessao])
@@ -96,4 +122,3 @@ export const homologarLoteFn = createServerFn({ method: "POST" })
     exigirPapel(context.sessao, "homologador");
     return executarLote(context.sessao.id, data.processoIds, "homologar_processo", data.obs);
   });
-

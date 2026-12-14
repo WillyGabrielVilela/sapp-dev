@@ -5,7 +5,9 @@ export function normalizarDocumento(v: string): string {
 }
 
 function dv(base: string, pesos: number[]): number {
-  const soma = base.split("").reduce((acc, ch, i) => acc + (ch.charCodeAt(0) - 48) * (pesos[i] ?? 0), 0);
+  const soma = base
+    .split("")
+    .reduce((acc, ch, i) => acc + (ch.charCodeAt(0) - 48) * (pesos[i] ?? 0), 0);
   const resto = soma % 11;
   return resto < 2 ? 0 : 11 - resto;
 }
@@ -36,6 +38,7 @@ export function formatarDocumento(v: string | null): string {
   if (!v) return "—";
   const d = normalizarDocumento(v);
   if (d.length === 11) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
-  if (d.length === 14) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
+  if (d.length === 14)
+    return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
   return v;
 }

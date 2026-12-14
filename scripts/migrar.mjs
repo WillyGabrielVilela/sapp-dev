@@ -15,15 +15,21 @@ if (!url) {
 
 const cliente = new pg.Client({
   connectionString: url,
-  ...(process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "false" ? { ssl: { rejectUnauthorized: false } } : {}),
+  ...(process.env.DATABASE_SSL_REJECT_UNAUTHORIZED === "false"
+    ? { ssl: { rejectUnauthorized: false } }
+    : {}),
 });
 await cliente.connect();
 try {
   await cliente.query(
     "create table if not exists _migracoes (nome text primary key, aplicada_em timestamptz not null default now())",
   );
-  const aplicadas = new Set((await cliente.query("select nome from _migracoes")).rows.map((r) => r.nome));
-  const arquivos = (await readdir(join(raiz, "db/migrations"))).filter((f) => f.endsWith(".sql")).sort();
+  const aplicadas = new Set(
+    (await cliente.query("select nome from _migracoes")).rows.map((r) => r.nome),
+  );
+  const arquivos = (await readdir(join(raiz, "db/migrations")))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
   for (const nome of arquivos) {
     if (aplicadas.has(nome)) continue;
     const sql = await readFile(join(raiz, "db/migrations", nome), "utf8");

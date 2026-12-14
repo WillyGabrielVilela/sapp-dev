@@ -15,7 +15,9 @@ describe("gerarCsv", () => {
     expect(gerarCsv(cols, [{ n: 'Loja "Sol"; Cia', v: null }])).toContain('"Loja ""Sol""; Cia";""');
   });
   it("neutraliza fórmulas (injeção de CSV)", () => {
-    expect(gerarCsv(cols, [{ n: "=HYPERLINK(\"http://x\")", v: 1 }])).toContain(`"'=HYPERLINK(""http://x"")"`);
+    expect(gerarCsv(cols, [{ n: '=HYPERLINK("http://x")', v: 1 }])).toContain(
+      `"'=HYPERLINK(""http://x"")"`,
+    );
     expect(gerarCsv(cols, [{ n: "+55 81", v: 1 }])).toContain(`"'+55 81"`);
   });
 });
