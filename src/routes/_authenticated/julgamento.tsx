@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { CheckCheck, Eye } from "lucide-react";
 import { useSessao } from "@/lib/auth";
 import { listarProcessosFn } from "@/lib/processos.functions";
-import { assinarLoteFn, homologarLoteFn, minhasEspeciesFn } from "@/lib/julgamento.functions";
+import { homologarLoteFn, minhasEspeciesFn, homologarFn } from "@/lib/julgamento.functions";
 import { dataBR, erroMsg, SITUACAO } from "@/lib/rotulos";
 import type { Processo, ResultadoLote } from "@/lib/tipos";
 import { Cabecalho, SemPermissao } from "@/components/AppShell";
@@ -46,7 +46,7 @@ function Julgamento() {
             <Tabela titulo={`A julgar · ${minhas.length ? `espécies ${minhas.join(", ")}` : "todas as espécies"}`} itens={por("com_defesa", "sem_defesa", "julgamento_devolvido").filter((p) => p.especie && (!minhas.length || minhas.includes(p.especie)))} botao="Julgar" />
           )}
           {sessao.tem("homologador") && <Tabela titulo="Aguardando homologação" itens={por("julgado")} botao="Homologar" lote={{ rotulo: "Homologar", acao: (processoIds, obs) => homologarLoteFn({ data: { processoIds, obs } }) }} />}
-          {sessao.tem("presidente") && <Tabela titulo="Aguardando assinatura do Presidente" itens={por("homologado")} botao="Assinar" lote={{ rotulo: "Assinar", acao: (processoIds, obs) => assinarLoteFn({ data: { processoIds, obs } }) }} />}
+          {sessao.tem("presidente") && <Tabela titulo="Aguardando assinatura do Presidente" itens={por("homologado")} botao="Assinar" lote={{ rotulo: "Assinar", acao: (processoIds, obs) => homologarFn({ data: { processoIds, obs } }) }} />}
           {sessao.tem("homologador") && <DistribuicaoEspecies />}
           <Tabela titulo="Assinados · com a Ger. Jurídica para gerar a GRU" itens={por("assinado_presidente")} botao="Abrir" />
         </div>
